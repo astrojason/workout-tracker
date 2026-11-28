@@ -1,7 +1,7 @@
 "use client";
 
 import type { ResolvedExercise, EquipmentDisplay, PreviousExercisePerformance } from "@/lib/types";
-import { repTargetDisplay, formatRestTime, formatTimeValue, PHASE_COLORS, isTimeBased, cleanWeight } from "@/lib/types";
+import { repTargetDisplay, formatRestTime, formatTimeValue, isTimeBased, cleanWeight } from "@/lib/types";
 import { equipmentDisplayText } from "@/lib/equipment-calculator";
 
 interface ExerciseCardProps {
@@ -29,7 +29,7 @@ function PlateLoadGuide({ equipmentDisplay }: { equipmentDisplay: EquipmentDispl
     <div
       role="group"
       aria-label="Plate loading instructions"
-      className="mt-3 border-t border-indigo-800/50 pt-3"
+      className="mt-2 border-t border-indigo-800/50 pt-2"
     >
       {config.perSide.length === 0 ? (
         <p className="text-sm font-medium text-indigo-200">
@@ -41,14 +41,14 @@ function PlateLoadGuide({ equipmentDisplay }: { equipmentDisplay: EquipmentDispl
         </p>
       ) : (
         <>
-          <p className="mb-2 text-xs font-bold uppercase tracking-wider text-indigo-400">
+          <p className="mb-1.5 text-xs font-bold uppercase tracking-wider text-indigo-400">
             {loadLocation}
           </p>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-1.5">
             {config.perSide.map(({ plate, count }) => (
               <span
                 key={plate}
-                className="rounded-lg border border-indigo-700/60 bg-indigo-900/60 px-2.5 py-1.5 text-sm font-semibold text-indigo-100"
+                className="rounded-lg border border-indigo-700/60 bg-indigo-900/60 px-2 py-1 text-sm font-semibold text-indigo-100"
               >
                 {cleanWeight(plate)} lb plate &times; {count}
               </span>
@@ -93,7 +93,7 @@ function EquipmentContent({ exercise, equipmentDisplay, editable, previousPerfor
         {editable && <span className="shrink-0 text-indigo-400 text-xs">Edit weight</span>}
       </div>
       {previousPerformance && (
-        <p className="mt-2 text-sm font-medium text-gray-300">
+        <p className="mt-1.5 text-sm font-medium text-gray-300">
           Last time: {previousPerformanceText(exercise, previousPerformance)}
         </p>
       )}
@@ -103,40 +103,29 @@ function EquipmentContent({ exercise, equipmentDisplay, editable, previousPerfor
 }
 
 export function ExerciseCard({ exercise, setNumber, weight, equipmentDisplay, previousPerformance, onEditWeight, onEditSets, isCustomSet }: ExerciseCardProps) {
-  const phaseColor = PHASE_COLORS[exercise.phase] || "bg-gray-600";
-
   return (
-    <div className="bg-gray-900 rounded-2xl p-5 border border-gray-800">
-      {/* Exercise Name */}
-      <h2 className="text-2xl font-bold mb-4">{exercise.name}</h2>
+    <div className="bg-gray-900 rounded-2xl p-4 border border-gray-800">
+      {/* Exercise name (the header shows the phase) */}
+      <h2 className="text-xl font-bold leading-tight mb-3">{exercise.name}</h2>
 
-      {/* Phase badge */}
-      <span className={`inline-block px-3 py-1 rounded-full text-xs font-bold ${phaseColor} mb-4`}>
-        {exercise.phase.charAt(0).toUpperCase() + exercise.phase.slice(1)}
-      </span>
-
-      {/* Set counter row */}
-      <div
-        className={`flex items-center justify-between bg-gray-800 rounded-xl px-4 py-3 mb-3 ${onEditSets ? "cursor-pointer active:bg-gray-700" : ""}`}
-        onClick={onEditSets}
-      >
-        <div className="text-lg font-bold">
-          Set {setNumber} of {exercise.sets}
-          {isCustomSet && <span className="ml-2 px-2 py-0.5 rounded-full bg-amber-600 text-xs align-middle">Custom set</span>}
+      {/* Set / reps / rest in one row */}
+      <div className={`grid gap-2 mb-3 ${exercise.restSeconds > 0 ? "grid-cols-3" : "grid-cols-2"}`}>
+        <div
+          className={`bg-gray-800 rounded-xl px-2 py-2 text-center ${onEditSets ? "cursor-pointer active:bg-gray-700" : ""}`}
+          onClick={onEditSets}
+        >
+          <div className="text-xs text-gray-400">{onEditSets ? <span className="text-indigo-400">Edit</span> : "Set"}</div>
+          <div className="text-base font-bold whitespace-nowrap">Set {setNumber} of {exercise.sets}</div>
+          {isCustomSet && <span className="mt-0.5 inline-block px-2 py-0.5 rounded-full bg-amber-600 text-xs">Custom set</span>}
         </div>
-        {onEditSets && <span className="text-indigo-400 text-xs">Edit</span>}
-      </div>
-
-      {/* Rep / Rest info */}
-      <div className={`grid gap-3 mb-4 ${exercise.restSeconds > 0 ? "grid-cols-2" : "grid-cols-1"}`}>
-        <div className="bg-gray-800 rounded-xl p-3 text-center">
+        <div className="bg-gray-800 rounded-xl px-2 py-2 text-center">
           <div className="text-xs text-gray-400">{isTimeBased(exercise) ? "Duration" : "Reps"}</div>
-          <div className="text-lg font-bold">{repTargetDisplay(exercise.repMin, exercise.repMax, exercise, setNumber)}</div>
+          <div className="text-base font-bold">{repTargetDisplay(exercise.repMin, exercise.repMax, exercise, setNumber)}</div>
         </div>
         {exercise.restSeconds > 0 && (
-          <div className="bg-gray-800 rounded-xl p-3 text-center">
+          <div className="bg-gray-800 rounded-xl px-2 py-2 text-center">
             <div className="text-xs text-gray-400">Recovery</div>
-            <div className="text-lg font-bold">{formatRestTime(exercise.restSeconds)}</div>
+            <div className="text-base font-bold">{formatRestTime(exercise.restSeconds)}</div>
           </div>
         )}
       </div>
@@ -146,12 +135,12 @@ export function ExerciseCard({ exercise, setNumber, weight, equipmentDisplay, pr
         <button
           type="button"
           onClick={onEditWeight}
-          className="bg-indigo-950/50 border border-indigo-800/50 rounded-xl p-4 mb-4 w-full text-left cursor-pointer active:bg-indigo-950/80"
+          className="bg-indigo-950/50 border border-indigo-800/50 rounded-xl p-3 mb-3 w-full text-left cursor-pointer active:bg-indigo-950/80"
         >
           <EquipmentContent exercise={exercise} equipmentDisplay={equipmentDisplay} editable previousPerformance={previousPerformance} />
         </button>
       ) : (
-        <div className="bg-indigo-950/50 border border-indigo-800/50 rounded-xl p-4 mb-4">
+        <div className="bg-indigo-950/50 border border-indigo-800/50 rounded-xl p-3 mb-3">
           <EquipmentContent exercise={exercise} equipmentDisplay={equipmentDisplay} editable={false} previousPerformance={previousPerformance} />
         </div>
       )}
@@ -165,14 +154,14 @@ export function ExerciseCard({ exercise, setNumber, weight, equipmentDisplay, pr
 
       {/* Notes */}
       {exercise.notes && (
-        <div className="bg-gray-800/50 rounded-xl p-3 text-sm text-gray-400">
+        <div className="bg-gray-800/50 rounded-xl px-3 py-2 text-sm text-gray-400">
           {exercise.notes}
         </div>
       )}
 
       {/* Progression */}
       {exercise.progressionRule !== "none" && exercise.progressionRule !== "maintain" && (
-        <div className="text-green-400 text-xs mt-3">
+        <div className="text-green-400 text-xs mt-2">
           &#x2197; Progression: {exercise.progressionRule.replace(/_/g, " ")}
         </div>
       )}

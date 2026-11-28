@@ -7,6 +7,17 @@ export type ChangelogEntry = {
 // Newest first. Add an entry here whenever package.json's version is bumped.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.54.0',
+    date: '2026-11-28',
+    changes: [
+      'The exercise screen is tighter on a phone: set, reps and rest share one row, the phase shows only in the header, Up Next is one line, and Add Set sits beside End Workout, so a whole exercise (plates, notes and Complete Set) fits on a small screen without scrolling.',
+      'Rest notifications are switched on and off in Settings (next to Timer sound) instead of on the rest screen, and the rest screen no longer shows the note about how alerts are delivered.',
+      'No rest between exercises unless the next one works a muscle you just worked (or is the same lift, like a warm-up into its working sets). An exercise\'s own "rest after" setting still wins.',
+      'The PowerBlock has no 22.5 lb setting, so it\'s no longer suggested or offered (unless you typed it into your own dumbbell weights).',
+      'Fix: "Final Set AMRAP" in the exercise editor made every set AMRAP. It now flags only the last set and keeps the rep range. An exercise saved the old way opens with Final Set AMRAP on; set its Rep Max and save to fix it.',
+    ],
+  },
+  {
     version: '1.53.0',
     date: '2026-11-28',
     changes: [

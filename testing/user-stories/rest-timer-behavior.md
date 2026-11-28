@@ -1,8 +1,11 @@
 # Rest Timer Behavior
 
-`restSeconds` always governs rest between an exercise's own sets. `restAfter`
-governs only the rest before moving to the NEXT exercise, and never affects
-rest between sets of the current exercise.
+`restSeconds` always governs rest between an exercise's own sets. Moving on to
+the NEXT exercise usually needs no rest: it rests only when the next exercise
+shares a muscle group with the one just finished (or is the same lift, e.g. a
+warm-up into its working sets). `restAfter` overrides that for the move to the
+next exercise only (`false` = never rest, a number = always rest that long), and
+never affects rest between sets of the current exercise.
 
 ---
 
@@ -31,13 +34,26 @@ Given an exercise configured with `sets: 3`, `rest_seconds: 45`, and
 
 ---
 
-## Rest After The Exercise Enabled (default / not `false`)
+## Next Exercise Works Different Muscles (default)
 
 **As a user finishing the last set of an exercise with no `restAfter`
-override:**
+override, when the next exercise works different muscles:**
 
-Given an exercise configured with `sets: 3` and `rest_seconds: 45`
-(`rest_after` unset):
+Given an exercise with `sets: 3`, `rest_seconds: 45`, muscle groups Chest, and
+a next exercise with muscle groups Back (`rest_after` unset):
+
+- I click Complete Set on Set 3 (the last set)
+- The next exercise is shown immediately — no rest timer appears
+
+---
+
+## Next Exercise Shares A Muscle Group (default)
+
+**As a user finishing the last set of an exercise with no `restAfter`
+override, when the next exercise works a muscle I just worked:**
+
+Given an exercise with `sets: 3`, `rest_seconds: 45`, muscle groups Chest and
+Triceps, and a next exercise with muscle groups Triceps (`rest_after` unset):
 
 - I click Complete Set on Set 3 (the last set)
 - A rest timer starts and counts down from 45s

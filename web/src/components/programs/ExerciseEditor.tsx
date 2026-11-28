@@ -128,7 +128,11 @@ export function ExerciseEditor({ exercise, maxOrder, definitions, machines = [],
   const [restSeconds, setRestSeconds] = useState(exercise?.restSeconds ?? 120);
   const [skipRest, setSkipRest] = useState(exercise?.restAfter === false);
   const [skipWarmup, setSkipWarmup] = useState(exercise?.skipWarmup === true);
-  const [finalSetAmrap, setFinalSetAmrap] = useState(exercise?.repMax.type === "failure");
+  // Final Set AMRAP flags only the last set (lastSetAmrap); the rep range stays for the others.
+  // An exercise to failure on every set (repMax "failure", from an import) keeps that unless
+  // Final Set AMRAP is on: failure plus lastSetAmrap is what this switch used to save by mistake.
+  const [finalSetAmrap, setFinalSetAmrap] = useState(exercise?.lastSetAmrap === true);
+  const allSetsToFailure = exercise?.repMax.type === "failure" && exercise.lastSetAmrap !== true;
   const [notes, setNotes] = useState(exercise?.notes ?? "");
 
   const isBarbellType = effectiveEquipmentType === "barbell_45" || effectiveEquipmentType === "barbell_35" || effectiveEquipmentType === "barbell_ez";
@@ -140,7 +144,7 @@ export function ExerciseEditor({ exercise, maxOrder, definitions, machines = [],
     if (creatingNew && !name.trim()) return;
     if (isBarbellType && barbellError) return;
 
-    const repMax: RepTarget = finalSetAmrap
+    const repMax: RepTarget = allSetsToFailure && !finalSetAmrap
       ? { type: "failure" }
       : { type: "count", value: repMaxValue };
 
@@ -381,8 +385,12 @@ export function ExerciseEditor({ exercise, maxOrder, definitions, machines = [],
 
         {/* Final Set AMRAP */}
         <div className="mb-4 flex items-center justify-between">
-          <span className="text-sm text-gray-400">Final Set AMRAP</span>
+          <span id="final-set-amrap-label" className="text-sm text-gray-400">Final Set AMRAP</span>
           <button
+            type="button"
+            role="switch"
+            aria-checked={finalSetAmrap}
+            aria-labelledby="final-set-amrap-label"
             onClick={() => setFinalSetAmrap(!finalSetAmrap)}
             className={`w-12 h-7 rounded-full transition relative ${finalSetAmrap ? "bg-indigo-600" : "bg-gray-700"}`}
           >

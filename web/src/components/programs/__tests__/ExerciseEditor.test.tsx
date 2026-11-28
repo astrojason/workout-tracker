@@ -279,11 +279,11 @@ describe("ExerciseEditor", () => {
 
       fireEvent.change(selects(container)[2], { target: { value: "powerblock" } });
       const weightInput = numberInputs(container)[1];
-      fireEvent.change(weightInput, { target: { value: "23" } });
+      fireEvent.change(weightInput, { target: { value: "21" } });
       fireEvent.blur(weightInput);
 
-      expect(weightInput.value).toBe("22.5");
-      expect(screen.getByText(/Set to 22.5 lbs, the nearest weight your PowerBlock can be set to/i)).toBeInTheDocument();
+      expect(weightInput.value).toBe("20");
+      expect(screen.getByText(/Set to 20 lbs, the nearest weight your PowerBlock can be set to/i)).toBeInTheDocument();
     });
 
     it("saves the selected band color as equipmentDetail with zero starting weight", () => {
@@ -306,7 +306,7 @@ describe("ExerciseEditor", () => {
       expect(result.definition.currentWeight).toBe(0);
     });
 
-    it("sets repMax to failure when Final Set AMRAP is toggled on", () => {
+    it("Final Set AMRAP flags only the last set and keeps the rep range", () => {
       const { container } = render(
         <ExerciseEditor exercise={null} maxOrder={0} definitions={[]} onSave={onSave} onCancel={onCancel} />
       );
@@ -319,7 +319,39 @@ describe("ExerciseEditor", () => {
 
       const result = onSave.mock.calls[0][0] as ExerciseEditorResult;
       if (result.kind !== "new") throw new Error("expected kind 'new'");
+      expect(result.occurrence.repMax).toEqual({ type: "count", value: 12 });
+      expect(result.occurrence.lastSetAmrap).toBe(true);
+    });
+
+    it("opens an exercise saved to failure with Final Set AMRAP on, and saving fixes it to the rep range", () => {
+      // What the switch used to save: repMax failure (every set AMRAP) plus lastSetAmrap.
+      const def = { id: "row", name: "DB Single Arm Row", muscleGroups: [], equipmentType: "powerblock" as const, equipmentDetail: null, progressionRule: "add_5lb" as const, isUnilateral: true, isTimeBased: false, currentWeight: 40, hardStreak: 0, createdAt: new Date(), updatedAt: new Date() };
+      render(
+        <ExerciseEditor
+          exercise={{ id: "e1", definitionId: "row", order: 1, phase: "main", sets: 3, repMin: 8, repMax: { type: "failure" }, lastSetAmrap: true, restSeconds: 90, notes: null, definitionName: "DB Single Arm Row" }}
+          maxOrder={1} definitions={[def]} onSave={onSave} onCancel={onCancel}
+        />
+      );
+      expect(screen.getByRole("switch", { name: "Final Set AMRAP" })).toHaveAttribute("aria-checked", "true");
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      const result = onSave.mock.calls[0][0] as ExerciseEditorResult;
+      expect(result.occurrence.repMax).toEqual({ type: "count", value: 12 });
+      expect(result.occurrence.lastSetAmrap).toBe(true);
+    });
+
+    it("keeps an exercise to failure on every set as it is", () => {
+      const def = { id: "dips", name: "Dips", muscleGroups: [], equipmentType: "bodyweight" as const, equipmentDetail: null, progressionRule: "none" as const, isUnilateral: false, isTimeBased: false, currentWeight: 0, hardStreak: 0, createdAt: new Date(), updatedAt: new Date() };
+      render(
+        <ExerciseEditor
+          exercise={{ id: "e2", definitionId: "dips", order: 1, phase: "main", sets: 3, repMin: 1, repMax: { type: "failure" }, restSeconds: 90, notes: null, definitionName: "Dips" }}
+          maxOrder={1} definitions={[def]} onSave={onSave} onCancel={onCancel}
+        />
+      );
+      expect(screen.getByRole("switch", { name: "Final Set AMRAP" })).toHaveAttribute("aria-checked", "false");
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      const result = onSave.mock.calls[0][0] as ExerciseEditorResult;
       expect(result.occurrence.repMax).toEqual({ type: "failure" });
+      expect(result.occurrence.lastSetAmrap).toBeUndefined();
     });
 
     it("switches progression rule to add_time when Time Based is toggled on", () => {

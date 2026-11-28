@@ -10,6 +10,7 @@ import Link from "next/link";
 import { ConfirmDeleteModal } from "@/components/ui/ConfirmDeleteModal";
 import { useIsDesktop } from "@/hooks/useIsDesktop";
 import { DesktopSettings } from "@/components/settings/DesktopSettings";
+import { RestNotificationSetting } from "@/components/settings/RestNotificationSetting";
 
 // Desktop programs table: name, length, current week, actions.
 const PROGRAM_COLUMNS = "lg:grid-cols-[minmax(0,1fr)_120px_140px_180px] lg:gap-4 lg:items-center";
@@ -537,8 +538,8 @@ export default function SettingsPage() {
       {/* Sound */}
       <section className="mb-8 lg:mb-0 lg:order-2">
         <h2 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-3">Notifications</h2>
-        <div className="desk-flat bg-gray-900 rounded-xl border border-gray-800 px-4 py-3">
-          <div className="flex justify-between items-center">
+        <div className="desk-flat bg-gray-900 rounded-xl border border-gray-800 divide-y divide-gray-800">
+          <div className="px-4 py-3 flex justify-between items-center">
             <span id="timer-sound-label">Timer Sound{savingSetting === "sound" ? " · Saving…" : ""}</span>
             <button
               type="button"
@@ -558,6 +559,7 @@ export default function SettingsPage() {
               />
             </button>
           </div>
+          <RestNotificationSetting className="px-4 py-3" />
         </div>
       </section>
 

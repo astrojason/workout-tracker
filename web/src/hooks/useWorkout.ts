@@ -19,17 +19,10 @@ import { useSound } from "./useSound";
 import { useError } from "@/components/providers/ErrorProvider";
 import { useNativeMirror } from "./useNativeMirror";
 import { notifyRestComplete } from "@/lib/rest-notifications";
+import { restBeforeNextExercise } from "@/lib/between-exercise-rest";
 import { buildPreviousPerformanceMap, seedAssistedWeights } from "@/lib/last-performance";
 
 // Returns the rest duration in seconds before moving to the NEXT exercise.
-// restAfter === false → 0 (no rest); restAfter is a number → use it;
-// otherwise fall back to restSeconds. Not used for between-set rest, which
-// always uses restSeconds directly.
-function effectiveRestSeconds(exercise: { restSeconds: number; restAfter?: false | number }): number {
-  if (exercise.restAfter === false) return 0;
-  if (typeof exercise.restAfter === "number") return exercise.restAfter;
-  return exercise.restSeconds;
-}
 
 const STORAGE_KEY = "activeWorkout";
 const REST_END_KEY = "activeWorkoutRestEnd";
@@ -392,6 +385,8 @@ export function useWorkout(userId: string | null) {
 
     const updatedSession = { ...session, completedSets: newSets };
 
+    // Moving on to the NEXT exercise rests only when it works a muscle this one just did, or
+    // restAfter says otherwise (see between-exercise-rest.ts).
     // restAfter only governs the transition into the NEXT exercise (used e.g.
     // to let warmup exercises flow into each other without pausing). Rest
     // between this exercise's own sets always follows restSeconds, regardless
@@ -401,7 +396,8 @@ export function useWorkout(userId: string | null) {
     // currentSetNumber or currentExerciseIndex. This prevents double-advance
     // bugs caused by stale closures or rapid state updates.
     const betweenSetRest = currentExercise.restSeconds;
-    const betweenExerciseRest = effectiveRestSeconds(currentExercise);
+    const nextExercise = session.workout.exercises[session.currentExerciseIndex + 1];
+    const betweenExerciseRest = nextExercise ? restBeforeNextExercise(currentExercise, nextExercise) : 0;
     if (onInsertedSet && setsRemaining > 0) {
       // The planned set this custom set pushed back is next, at the plan's own weight:
       // a custom set's weight or rating never carries into it.

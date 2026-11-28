@@ -19,9 +19,13 @@ test("posts rest state to the native app and answers the permission request", as
     }));
     localStorage.setItem("activeWorkoutRestEnd", new Date(Date.now() + 60000).toISOString());
   }, pullUpWorkout);
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto("/test-preview/settings-desktop");
+  await page.locator("main[data-hydrated]").waitFor();
+  const toggle = page.getByRole("switch", { name: "Rest notifications" });
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-checked", "true");
   await page.goto("/");
-  await page.getByRole("button", { name: "Enable rest notifications" }).click();
-  await expect(page.getByRole("button", { name: "Turn off rest notifications" })).toBeVisible();
   await expect.poll(() => page.evaluate(() => (window as unknown as { __sent: Array<{ type: string; payload: { restEndsAt: number | null } | null }> }).__sent
     .filter((m) => m.type === "workoutState").map((m) => m.payload?.restEndsAt != null))).toContain(true);
   await page.getByRole("button", { name: "Skip Rest" }).click();

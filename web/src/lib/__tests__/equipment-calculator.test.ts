@@ -259,8 +259,9 @@ describe("nearestPowerBlock", () => {
 });
 
 describe("getPowerBlockInstructions", () => {
-  it("returns valid instructions for every weight from 5 to 50 in 2.5 lb steps", () => {
+  it("returns valid instructions for every PowerBlock setting from 5 to 50 (no 22.5)", () => {
     for (let w = 5; w <= 50; w += 2.5) {
+      if (w === 22.5) continue;
       const inst = getPowerBlockInstructions(w);
       expect(inst.selector).toBeGreaterThan(0);
       expect(["none", "one", "both"]).toContain(inst.rods);
@@ -864,8 +865,9 @@ describe("barbell plate validation (ExerciseEditor spec)", () => {
 });
 
 describe("PowerBlock spec tests", () => {
-  it("all 19 weights from 5 to 50 (step 2.5) return correct instructions", () => {
+  it("all 18 settings from 5 to 50 (2.5 lb steps, no 22.5) return correct instructions", () => {
     for (let w = 5; w <= 50; w += 2.5) {
+      if (w === 22.5) continue;
       const inst = getPowerBlockInstructions(w);
       expect(inst.selector).toBeGreaterThan(0);
       expect(["none", "one", "both"]).toContain(inst.rods);

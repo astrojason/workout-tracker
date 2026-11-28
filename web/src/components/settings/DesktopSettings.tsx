@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { useError } from "@/components/providers/ErrorProvider";
 import { APP_VERSION } from "@/lib/version";
+import { RestNotificationSetting } from "./RestNotificationSetting";
 
 const RESTS = [60, 90, 120, 150, 180];
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -75,7 +76,7 @@ export function DesktopSettings({ defaultRestSeconds, soundEnabled, email, onUpd
     }
   }
 
-  const sections = [["workout", "Workout"], ["warmups", "Warm-ups"], ["sound", "Sound"], ["account", "Account"], ["about", "About"], ["moved", "Moved to the top bar"]];
+  const sections = [["workout", "Workout"], ["warmups", "Warm-ups"], ["sound", "Sound and notifications"], ["account", "Account"], ["about", "About"], ["moved", "Moved to the top bar"]];
 
   return (
     <div className="flex gap-8 items-start max-w-[1100px] mx-auto">
@@ -127,7 +128,7 @@ export function DesktopSettings({ defaultRestSeconds, soundEnabled, email, onUpd
           </Link>
         </Card>
 
-        <Card id="sound" title="Sound">
+        <Card id="sound" title="Sound and notifications">
           <div className="px-6 py-5 flex items-center justify-between gap-4">
             <div>
               <div id="timer-sound-label" className="font-semibold">Timer sound</div>
@@ -146,6 +147,7 @@ export function DesktopSettings({ defaultRestSeconds, soundEnabled, email, onUpd
               <span className={`absolute top-1 h-5 w-5 rounded-full bg-white transition-transform ${soundEnabled ? "translate-x-6" : "translate-x-1"} left-0`} />
             </button>
           </div>
+          <RestNotificationSetting className="px-6 py-5 border-t border-gray-800" labelClassName="font-semibold" />
         </Card>
 
         <Card id="account" title="Account">

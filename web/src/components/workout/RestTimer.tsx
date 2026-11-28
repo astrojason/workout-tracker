@@ -2,7 +2,6 @@
 
 import type { ActiveSession, UserEquipmentConfig } from "@/lib/types";
 import { getEquipmentDisplay, equipmentDisplayText } from "@/lib/equipment-calculator";
-import { RestNotificationControl } from "./RestNotificationControl";
 import { currentSetView } from "@/lib/inserted-set";
 import { nextSetSummary } from "@/lib/next-set";
 
@@ -79,7 +78,6 @@ export function RestTimer({ session, onSkipRest, equipmentConfig, anotherSetOf, 
         >
           Skip
         </button>
-        <RestNotificationControl />
       </div>
     </div>
   );

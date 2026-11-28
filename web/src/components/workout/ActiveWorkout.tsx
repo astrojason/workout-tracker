@@ -296,9 +296,9 @@ export function ActiveWorkout({
 
   return (
     <div className="min-h-screen bg-gray-950 flex flex-col">
-      {/* Header */}
-      <div className="px-4 py-3 flex items-center justify-between border-b border-gray-800">
-        <div className="flex items-center gap-3">
+      {/* Header: program, day and position, with the progress bar along its bottom edge */}
+      <div className="px-4 py-2 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
           <button
             onClick={onPause}
             className="text-gray-400 hover:text-white transition p-1 -ml-1"
@@ -308,34 +308,29 @@ export function ActiveWorkout({
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
             </svg>
           </button>
-          <div>
-            <div className="font-bold">{session.workout.programName}</div>
-            <div className="text-sm text-gray-400">{session.workout.dayOfWeek}</div>
+          <div className="min-w-0">
+            <div className="font-bold leading-tight truncate">{session.workout.programName}</div>
+            <div className="text-xs text-gray-400 truncate">
+              {session.workout.dayOfWeek} &middot; <span>Exercise {session.currentExerciseIndex + 1} of {session.workout.exercises.length}</span>
+            </div>
           </div>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 shrink-0">
           <span className={`px-2 py-1 rounded-full text-xs font-bold ${phaseColors[exercise.phase] || "bg-gray-600"}`}>
             {exercise.phase.charAt(0).toUpperCase() + exercise.phase.slice(1)}
           </span>
           <span className="text-sm text-gray-400 font-mono">{elapsedStr}</span>
         </div>
       </div>
-
-      {/* Progress Bar */}
-      <div className="px-4 pt-2">
-        <div className="h-1 bg-gray-800 rounded-full overflow-hidden">
-          <div
-            className="h-full bg-indigo-500 rounded-full transition-all duration-500"
-            style={{ width: `${progress}%` }}
-          />
-        </div>
-        <p className="text-xs text-gray-500 mt-1">
-          Exercise {session.currentExerciseIndex + 1} of {session.workout.exercises.length}
-        </p>
+      <div className="h-1 bg-gray-800 overflow-hidden" aria-hidden="true">
+        <div
+          className="h-full bg-indigo-500 transition-all duration-500"
+          style={{ width: `${progress}%` }}
+        />
       </div>
 
       {/* Exercise Card */}
-      <div className="flex-1 overflow-auto p-4 space-y-3">
+      <div className="flex-1 overflow-auto px-4 py-3 space-y-2">
         <ExerciseCard
           exercise={exercise}
           setNumber={session.currentSetNumber}
@@ -349,7 +344,7 @@ export function ActiveWorkout({
 
         {/* Exercise Timer */}
         {timedExercise && (timerRunning || showSwitchSides) && (
-          <div className="bg-gray-900 rounded-2xl p-5 border border-teal-800/50 text-center">
+          <div className="bg-gray-900 rounded-2xl p-4 border border-teal-800/50 text-center">
             {showSwitchSides ? (
               <>
                 <p className="text-teal-400 text-xs font-bold tracking-widest mb-3">SWITCH SIDES</p>
@@ -362,7 +357,7 @@ export function ActiveWorkout({
                 {exercise.isUnilateral && (
                   <p className="text-gray-400 text-xs mb-3">Side {timerSide} of 2</p>
                 )}
-                <div className="text-6xl font-bold font-mono mb-4">{formatTimeValue(timerRemaining)}</div>
+                <div className="text-5xl font-bold font-mono mb-3">{formatTimeValue(timerRemaining)}</div>
                 <div className="flex justify-center">
                   <svg width="100" height="100" className="-rotate-90">
                     <circle cx="50" cy="50" r="44" fill="none" stroke="#1f2937" strokeWidth="6" />
@@ -382,26 +377,19 @@ export function ActiveWorkout({
 
         {/* Next Exercise Preview */}
         {nextExercise && (
-          <div className="bg-gray-900/60 rounded-xl p-3 border border-gray-800/50">
-            <p className="text-xs text-gray-500 mb-1">Up Next</p>
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-semibold text-gray-300">{nextExercise.name}</span>
-              <span className={`px-2 py-0.5 rounded-full text-xs ${phaseColors[nextExercise.phase] || "bg-gray-600"}`}>
-                {nextExercise.phase.charAt(0).toUpperCase() + nextExercise.phase.slice(1)}
-              </span>
-            </div>
+          <div className="bg-gray-900/60 rounded-xl px-3 py-2 border border-gray-800/50 text-sm text-gray-300 truncate">
+            <span className="text-xs text-gray-500 mr-2">Up Next</span>
+            <span className="font-semibold">{nextExercise.name}</span>
             {(session.resolvedWeights[nextExercise.id] ?? 0) > 0 && (
-              <p className="text-xs text-gray-500 mt-1">
-                {session.resolvedWeights[nextExercise.id]} lbs &middot; {nextExercise.sets} sets
-              </p>
+              <span className="text-xs text-gray-500"> &middot; {session.resolvedWeights[nextExercise.id]} lbs &middot; {nextExercise.sets} sets</span>
             )}
           </div>
         )}
       </div>
 
       {/* Action Buttons */}
-      <div className="p-4 space-y-3">
-        <div className="flex flex-wrap gap-3">
+      <div className="px-4 pt-1 pb-3 space-y-2">
+        <div className="flex flex-wrap gap-2">
           {timedExercise && timerRunning ? (
             <button
               onClick={() => {
@@ -411,7 +399,7 @@ export function ActiveWorkout({
                 setTimedSeconds(timerDuration - timerRemaining);
                 setShowCompletion(true);
               }}
-              className="flex-1 py-4 rounded-xl bg-green-600 hover:bg-green-500 font-bold transition text-lg"
+              className="flex-1 py-3 rounded-xl bg-green-600 hover:bg-green-500 font-bold transition text-lg"
             >
               Done Early
             </button>
@@ -419,13 +407,13 @@ export function ActiveWorkout({
             <>
               <button
                 onClick={() => { setShowSwitchSides(false); setTimerSide(1); setTimedSeconds(timerDuration); setShowCompletion(true); }}
-                className="flex-1 py-4 rounded-xl bg-gray-800 hover:bg-gray-700 font-semibold transition text-lg"
+                className="flex-1 py-3 rounded-xl bg-gray-800 hover:bg-gray-700 font-semibold transition text-lg"
               >
                 Skip Side 2
               </button>
               <button
                 onClick={startSide2}
-                className="flex-[2] py-4 rounded-xl bg-teal-600 hover:bg-teal-500 font-bold transition text-lg"
+                className="flex-[2] py-3 rounded-xl bg-teal-600 hover:bg-teal-500 font-bold transition text-lg"
               >
                 Start Side 2
               </button>
@@ -434,19 +422,19 @@ export function ActiveWorkout({
             <>
               <button
                 onClick={onSkipSet}
-                className="flex-1 py-4 rounded-xl bg-gray-800 hover:bg-gray-700 font-semibold transition text-lg"
+                className="flex-1 py-3 rounded-xl bg-gray-800 hover:bg-gray-700 font-semibold transition text-lg"
               >
                 {view.isInserted ? "Remove" : "Skip"}
               </button>
               <button
                 onClick={startTimer}
-                className="order-first basis-full sm:order-none sm:basis-0 flex-1 py-4 rounded-xl bg-teal-600 hover:bg-teal-500 font-bold transition text-lg"
+                className="order-first basis-full sm:order-none sm:basis-0 flex-1 py-3 rounded-xl bg-teal-600 hover:bg-teal-500 font-bold transition text-lg"
               >
                 Start Timer
               </button>
               <button
                 onClick={() => setShowCompletion(true)}
-                className="flex-[2] sm:flex-1 py-4 rounded-xl bg-green-600 hover:bg-green-500 font-bold transition text-lg"
+                className="flex-[2] sm:flex-1 py-3 rounded-xl bg-green-600 hover:bg-green-500 font-bold transition text-lg"
               >
                 Complete Set
               </button>
@@ -455,13 +443,13 @@ export function ActiveWorkout({
             <>
               <button
                 onClick={onSkipSet}
-                className="flex-1 py-4 rounded-xl bg-gray-800 hover:bg-gray-700 font-semibold transition text-lg"
+                className="flex-1 py-3 rounded-xl bg-gray-800 hover:bg-gray-700 font-semibold transition text-lg"
               >
                 {view.isInserted ? "Remove" : "Skip"}
               </button>
               <button
                 onClick={() => setShowCompletion(true)}
-                className="flex-[2] py-4 rounded-xl bg-green-600 hover:bg-green-500 font-bold transition text-lg"
+                className="flex-[2] py-3 rounded-xl bg-green-600 hover:bg-green-500 font-bold transition text-lg"
               >
                 Complete Set
               </button>
@@ -471,25 +459,27 @@ export function ActiveWorkout({
         {finishedExercise && !session.isResting && !timerRunning && !showSwitchSides && (
           <button
             onClick={() => setShowAnotherSet(true)}
-            className="w-full py-3 rounded-xl border border-gray-700 text-indigo-300 hover:bg-gray-900 font-semibold transition"
+            className="w-full py-2.5 rounded-xl border border-gray-700 text-indigo-300 hover:bg-gray-900 font-semibold text-sm transition"
           >
             + Another set of {finishedExercise.name}
           </button>
         )}
-        {!view.isInserted && !timerRunning && !showSwitchSides && (
+        <div className="flex gap-2">
+          {!view.isInserted && !timerRunning && !showSwitchSides && (
+            <button
+              onClick={() => setShowAddSet(true)}
+              className="flex-1 py-2.5 rounded-xl border border-gray-700 text-indigo-300 hover:bg-gray-900 font-semibold text-sm transition"
+            >
+              + Add Set
+            </button>
+          )}
           <button
-            onClick={() => setShowAddSet(true)}
-            className="w-full py-3 rounded-xl border border-gray-700 text-indigo-300 hover:bg-gray-900 font-semibold transition"
+            onClick={() => setShowEndConfirm(true)}
+            className="flex-1 py-2.5 rounded-xl text-red-400 hover:text-red-300 hover:bg-gray-900 text-sm font-semibold transition"
           >
-            + Add Set
+            End Workout
           </button>
-        )}
-        <button
-          onClick={() => setShowEndConfirm(true)}
-          className="w-full text-red-400 hover:text-red-300 text-sm py-2 transition"
-        >
-          End Workout
-        </button>
+        </div>
       </div>
 
       {/* Rest Timer Overlay */}

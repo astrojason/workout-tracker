@@ -34,8 +34,8 @@ describe("equipmentReach", () => {
     expect(loads[loads.length - 1]).toBe(220);
   });
 
-  it("covers the PowerBlock range in 2.5 lb steps, sorts kettlebells, and counts bands", () => {
-    expect(row("PowerBlock").loads).toEqual([5, 7.5, 10, 12.5, 15, 17.5, 20, 22.5, 25, 27.5, 30, 32.5, 35, 37.5, 40, 42.5, 45, 47.5, 50]);
+  it("covers the PowerBlock settings (no 22.5), sorts kettlebells, and counts bands", () => {
+    expect(row("PowerBlock").loads).toEqual([5, 7.5, 10, 12.5, 15, 17.5, 20, 25, 27.5, 30, 32.5, 35, 37.5, 40, 42.5, 45, 47.5, 50]);
     expect(row("Kettlebells").loads).toEqual([18, 26]);
     expect(row("Assisted pull-up")).toMatchObject({ unit: "bands", loads: [0, 1, 2, 3] });
   });

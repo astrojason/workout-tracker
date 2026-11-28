@@ -82,6 +82,7 @@ interface ExerciseTestOverrides extends Partial<Exercise> {
   isUnilateral?: boolean;
   currentWeight?: number;
   hardStreak?: number;
+  muscleGroups?: string[];
 }
 
 function makeExercise(overrides: ExerciseTestOverrides = {}): Exercise {
@@ -93,6 +94,7 @@ function makeExercise(overrides: ExerciseTestOverrides = {}): Exercise {
     isUnilateral = false,
     currentWeight = 135,
     hardStreak = 0,
+    muscleGroups = [],
     ...occurrenceOverrides
   } = overrides;
 
@@ -100,7 +102,7 @@ function makeExercise(overrides: ExerciseTestOverrides = {}): Exercise {
   definitionsRegistry[definitionId] = {
     id: definitionId,
     name,
-    muscleGroups: [],
+    muscleGroups,
     equipmentType,
     equipmentDetail: null,
     progressionRule,
@@ -416,9 +418,19 @@ describe("useWorkout", () => {
     expect(result.current.currentExercise!.name).toBe("Ex2");
   });
 
-  it("story: rest_after enabled (default) — completing the last set starts a 45s timer, then shows the next exercise", async () => {
-    const ex1 = makeExercise({ name: "Ex1", sets: 3, restSeconds: 45, order: 1 });
-    const ex2 = makeExercise({ name: "Ex2", sets: 1, restSeconds: 0, order: 2 });
+  it("story: rest_after unset, next exercise works different muscles — the next exercise is shown with no rest", async () => {
+    const ex1 = makeExercise({ name: "Ex1", sets: 1, restSeconds: 45, order: 1, muscleGroups: ["Chest"] });
+    const ex2 = makeExercise({ name: "Ex2", sets: 1, restSeconds: 0, order: 2, muscleGroups: ["Back"] });
+    const { result } = renderHook(() => useWorkout("user-1"));
+    await act(async () => { await result.current.startWorkout(makeWorkout({ exercises: [ex1, ex2] }), getDefinitions()); });
+    act(() => { result.current.completeSet(10, 135, false, "normal"); });
+    expect(result.current.session!.isResting).toBe(false);
+    expect(result.current.currentExercise!.name).toBe("Ex2");
+  });
+
+  it("story: rest_after unset, next exercise shares a muscle group — completing the last set starts a 45s timer, then shows the next exercise", async () => {
+    const ex1 = makeExercise({ name: "Ex1", sets: 3, restSeconds: 45, order: 1, muscleGroups: ["Chest", "Triceps"] });
+    const ex2 = makeExercise({ name: "Ex2", sets: 1, restSeconds: 0, order: 2, muscleGroups: ["Triceps"] });
     const workout = makeWorkout({ exercises: [ex1, ex2] });
     const { result } = renderHook(() => useWorkout("user-1"));
     await act(async () => { await result.current.startWorkout(workout, getDefinitions()); });

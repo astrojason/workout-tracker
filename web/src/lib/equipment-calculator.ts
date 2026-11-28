@@ -170,11 +170,15 @@ export function calculateLandmine(targetWeight: number, bWeight: number, config?
 // roundDown: display/manual-entry snapping rounds to the NEAREST 2.5lb step (default).
 // The progression engine always rounds DOWN to the nearest achievable step instead —
 // pass roundDown: true there so a computed weight never exceeds what's actually loadable.
-// Every weight the adjustable dumbbells can be set to, ascending: the weights the user entered, or
-// every 2.5 lb from min to max when none were entered.
+// Every weight the adjustable dumbbells can be set to, ascending: the weights the user entered, or,
+// when none were entered, the PowerBlock's own settings (POWERBLOCK_TABLE) from min to max. It has
+// no 22.5 lb setting, so a plain 2.5 lb step would offer a weight it can't be set to.
 export function powerBlockWeights(config?: Pick<UserEquipmentConfig, "powerBlock">): number[] {
   const pb = config?.powerBlock ?? DEFAULT_EQUIPMENT_CONFIG.powerBlock;
   if (pb.weights && pb.weights.length > 0) return [...new Set(pb.weights)].sort((a, b) => a - b);
+  const inRange = POWERBLOCK_SETTINGS.filter((w) => w >= pb.minLbs - 1e-9 && w <= pb.maxLbs + 1e-9);
+  if (inRange.length > 0) return inRange;
+  // A range outside the PowerBlock's own settings (another make of adjustable dumbbell).
   const out: number[] = [];
   for (let w = pb.minLbs; w <= pb.maxLbs + 1e-9; w += 2.5) out.push(Math.round(w * 100) / 100);
   return out;
@@ -206,7 +210,6 @@ const POWERBLOCK_TABLE: Record<number, { selector: number; rods: "none" | "one" 
   15:   { selector: 10, rods: "one" },
   17.5: { selector: 10, rods: "both" },
   20:   { selector: 15, rods: "none" },
-  22.5: { selector: 15, rods: "one" },
   25:   { selector: 25, rods: "none" },
   27.5: { selector: 25, rods: "one" },
   30:   { selector: 25, rods: "both" },
@@ -219,6 +222,8 @@ const POWERBLOCK_TABLE: Record<number, { selector: number; rods: "none" | "one" 
   47.5: { selector: 45, rods: "one" },
   50:   { selector: 50, rods: "none" },
 };
+
+const POWERBLOCK_SETTINGS = Object.keys(POWERBLOCK_TABLE).map(Number).sort((a, b) => a - b);
 
 const ROD_LABEL: Record<"none" | "one" | "both", string> = {
   none: "no rods",

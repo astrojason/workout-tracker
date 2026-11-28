@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ExerciseEditor } from "@/components/programs/ExerciseEditor";
 import type { Exercise, ExerciseDefinition } from "@/lib/types";
+import type { ExerciseEditorResult } from "@/components/programs/ExerciseEditor";
 
 const now = new Date();
 const squat: ExerciseDefinition = {
@@ -17,6 +18,7 @@ const occurrence: Exercise = {
 
 export default function ExerciseEditorTestPage() {
   const [open, setOpen] = useState(true);
+  const [saved, setSaved] = useState<ExerciseEditorResult | null>(null);
   // Set once React has hydrated, so tests don't click before handlers are attached.
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => setHydrated(true), []);
@@ -28,12 +30,13 @@ export default function ExerciseEditorTestPage() {
     <main className="mx-auto max-w-lg p-4" data-hydrated={hydrated || undefined}>
       <p>{open ? "Editor open" : "Editor closed"}</p>
       <button onClick={() => setOpen(true)}>Open editor</button>
+      {saved && <pre data-testid="saved-occurrence">{JSON.stringify(saved.occurrence)}</pre>}
       {open && (
         <ExerciseEditor
           exercise={{ ...occurrence, definitionName: "Back Squat" }}
           maxOrder={1}
           definitions={[squat]}
-          onSave={() => setOpen(false)}
+          onSave={(result) => { setSaved(result); setOpen(false); }}
           onCancel={() => setOpen(false)}
         />
       )}
