@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { PRResult } from "@/lib/types";
 import { cleanWeight, formatTimeValue } from "@/lib/types";
 import { estimate1RM } from "@/lib/one-rep-max";
@@ -16,6 +16,7 @@ interface CustomWorkoutProps {
   exerciseNames: string[]; // library names offered as suggestions; any other name is accepted too
   onFinish: (entries: CustomSetEntry[]) => Promise<PRResult[]>;
   onClose: () => void;
+  renderEquipment?: (onClose: () => void) => ReactNode; // the equipment sheet; absent when signed out
   suggestWeight?: (exerciseName: string) => WeightSuggestion | null; // next weight from this exercise's history
   onScanPhoto?: (file: File) => Promise<EquipmentAnalysis>; // photo of equipment → exercise name + suggested weight
 }
@@ -28,7 +29,8 @@ const RATINGS = [
 
 const inputCls = "w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-indigo-500";
 
-export function CustomWorkout({ exerciseNames, onFinish, onClose, onScanPhoto, suggestWeight }: CustomWorkoutProps) {
+export function CustomWorkout({ exerciseNames, onFinish, onClose, onScanPhoto, suggestWeight, renderEquipment }: CustomWorkoutProps) {
+  const [showEquipment, setShowEquipment] = useState(false);
   const { showError } = useError();
   const [entries, setEntries] = useState<CustomSetEntry[]>([]);
   const [exercise, setExercise] = useState("");
@@ -115,8 +117,16 @@ export function CustomWorkout({ exerciseNames, onFinish, onClose, onScanPhoto, s
     <div className="max-w-lg mx-auto p-4">
       <div className="flex items-center justify-between mb-4">
         <h1 className="text-2xl font-bold">Custom Workout</h1>
-        <button onClick={onClose} className="text-sm text-gray-400 hover:text-gray-200">Cancel</button>
+        <div className="flex items-center gap-3">
+          {renderEquipment && (
+            <button type="button" onClick={() => setShowEquipment(true)} className="h-8 px-3 rounded-lg bg-gray-800 hover:bg-gray-700 text-xs font-semibold text-gray-200">
+              Equipment
+            </button>
+          )}
+          <button onClick={onClose} className="text-sm text-gray-400 hover:text-gray-200">Cancel</button>
+        </div>
       </div>
+      {showEquipment && renderEquipment?.(() => setShowEquipment(false))}
 
       <div className="bg-gray-900 border border-gray-800 rounded-xl p-4 mb-4 space-y-3">
         {onScanPhoto && (

@@ -82,6 +82,13 @@ describe("WorkoutEquipmentSheet", () => {
     expect(props.onClose).toHaveBeenCalled();
   });
 
+  it("shows just your equipment when there's no current exercise (custom and checklist workouts)", () => {
+    setup({ exercise: undefined });
+    expect(screen.queryByText("This exercise")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/^Equipment for/)).not.toBeInTheDocument();
+    expect(screen.getByText("Kettlebells")).toBeInTheDocument();
+  });
+
   it("includes the gym machines", () => {
     setup();
     expect(screen.getByText("machines here")).toBeInTheDocument();

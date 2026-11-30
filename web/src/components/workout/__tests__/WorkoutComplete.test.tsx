@@ -183,3 +183,23 @@ describe("WorkoutComplete counts and failed sets", () => {
     expect(details.getAllByText("Failed")).toHaveLength(1);
   });
 });
+
+describe("adding an exercise on the finished screen", () => {
+  const session = (): ActiveSession => ({
+    workout: { id: "w", programId: "p", programName: "P", week: 1, dayOfWeek: "Monday", exercises: [makeExercise({ order: 1 })] },
+    resolvedWeights: {}, currentExerciseIndex: 0, currentSetNumber: 2, completedSets: [makeSet({ exerciseOrder: 1 })],
+    isResting: false, restTimeRemaining: 0, startTime: new Date(), prsAchieved: [], ended: true,
+  });
+
+  it("shows the add-exercise form once the workout is saved", () => {
+    render(<WorkoutComplete session={session()} onDone={() => {}} addExerciseSlot={<p>add form</p>} />);
+    expect(screen.getByText("add form")).toBeInTheDocument();
+  });
+
+  it("hides it while saving or after a failed save", () => {
+    const { rerender } = render(<WorkoutComplete session={session()} onDone={() => {}} isSaving addExerciseSlot={<p>add form</p>} />);
+    expect(screen.queryByText("add form")).not.toBeInTheDocument();
+    rerender(<WorkoutComplete session={session()} onDone={() => {}} saveError="Save failed" addExerciseSlot={<p>add form</p>} />);
+    expect(screen.queryByText("add form")).not.toBeInTheDocument();
+  });
+});

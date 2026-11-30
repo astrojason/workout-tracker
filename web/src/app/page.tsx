@@ -13,6 +13,7 @@ import { HomeLayout } from "@/components/home/HomeLayout";
 import { DesktopOverview } from "@/components/overview/DesktopOverview";
 import { ActiveWorkout } from "@/components/workout/ActiveWorkout";
 import { WorkoutEquipment } from "@/components/workout/WorkoutEquipment";
+import { AddExerciseForm } from "@/components/history/AddExerciseForm";
 import { WorkoutComplete } from "@/components/workout/WorkoutComplete";
 import { CoachSection } from "@/components/workout/CoachSection";
 import { ChecklistWorkout } from "@/components/workout/ChecklistWorkout";
@@ -132,6 +133,15 @@ export default function HomePage() {
           isSaving={workout.isSaving}
           saveError={workout.saveError}
           onRetrySave={workout.retrySave}
+          addExerciseSlot={user && workout.canAddFinishedExercise ? (
+            <AddExerciseForm
+              definitions={definitionsFor(workout.session.workout.programId)}
+              existingSets={workout.session.completedSets}
+              sessionDate={workout.session.startTime}
+              rateLastSet
+              onAdd={(sets) => workout.addFinishedExercise(sets, definitionsFor(workout.session!.workout.programId))}
+            />
+          ) : undefined}
           coachSlot={
             <CoachSection
               programId={workout.session.workout.programId}
@@ -285,6 +295,16 @@ export default function HomePage() {
           return definition ? suggestCustomWeight(definition, lastPerformance ?? sessions, equipmentConfig ?? undefined, new Date()) : null;
         }}
         onScanPhoto={(file) => scanEquipmentPhoto(file, lastPerformance ?? sessions)}
+        renderEquipment={user ? (onClose) => (
+          <WorkoutEquipment
+            userId={user.uid}
+            config={equipmentConfig}
+            onSaveConfig={saveEquipmentConfig}
+            definitions={definitions}
+            onDefinitionsChanged={reloadDefinitions}
+            onClose={onClose}
+          />
+        ) : undefined}
       />
     );
   }
@@ -296,6 +316,16 @@ export default function HomePage() {
         workout={checklistWorkout}
         userId={user.uid}
         onClose={() => setChecklistWorkout(null)}
+        renderEquipment={(onClose) => (
+          <WorkoutEquipment
+            userId={user.uid}
+            config={equipmentConfig}
+            onSaveConfig={saveEquipmentConfig}
+            definitions={definitions}
+            onDefinitionsChanged={reloadDefinitions}
+            onClose={onClose}
+          />
+        )}
       />
     );
   }

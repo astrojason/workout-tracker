@@ -10,7 +10,7 @@ import { EquipmentItemsSection } from "@/components/settings/EquipmentItemsSecti
 import { ConfirmDeleteModal } from "@/components/ui/ConfirmDeleteModal";
 
 interface Props {
-  exercise: ResolvedExercise; // the exercise the workout is on
+  exercise?: ResolvedExercise; // the exercise the workout is on; absent in custom and checklist workouts
   config: UserEquipmentConfig; // as saved
   machines: GymMachine[];
   // Each reports its own error and resolves false on failure.
@@ -26,7 +26,7 @@ const sectionTitle = "text-sm font-bold text-gray-400 uppercase tracking-wider m
 // everything owned and the gym machines, without leaving the workout. Saving re-fits the rest of
 // the workout to the new equipment (lib/refit-session.ts).
 export function WorkoutEquipmentSheet({ exercise, config, machines, onSaveConfig, onSwitchEquipment, onClose, machinesSlot }: Props) {
-  const current = equipmentChoiceValue(exercise, config);
+  const current = exercise ? equipmentChoiceValue(exercise, config) : "";
   const [choice, setChoice] = useState(current);
   const [todayOnly, setTodayOnly] = useState(false);
   const [switching, setSwitching] = useState(false);
@@ -56,6 +56,7 @@ export function WorkoutEquipmentSheet({ exercise, config, machines, onSaveConfig
   const dirty = JSON.stringify(draft) !== JSON.stringify(config);
 
   async function switchEquipment() {
+    if (!exercise) return;
     setSwitching(true);
     setSwitched(null);
     const ok = await onSwitchEquipment(applyEquipmentChoice(choice, config), todayOnly);
@@ -87,7 +88,7 @@ export function WorkoutEquipmentSheet({ exercise, config, machines, onSaveConfig
 
       <div className="flex-1 overflow-auto px-4 py-4 pb-28">
         <div className="max-w-lg mx-auto">
-          <section className="mb-6">
+          {exercise && <section className="mb-6">
             <h3 className={sectionTitle}>This exercise</h3>
             <div className="bg-gray-900 rounded-xl border border-gray-800 p-4 space-y-3">
               <label htmlFor="workout-exercise-equipment" className="block text-sm font-medium">
@@ -131,7 +132,7 @@ export function WorkoutEquipmentSheet({ exercise, config, machines, onSaveConfig
               </button>
               {switched && <p role="status" className="text-sm text-green-400">{switched}</p>}
             </div>
-          </section>
+          </section>}
 
           <EquipmentSections config={draft} onChange={(updates) => { setDraft((d) => ({ ...d, ...updates })); setSaved(false); }} />
           <EquipmentItemsSection items={config.items ?? []} onSaveItems={(items) => onSaveConfig({ ...config, items })} />
@@ -156,7 +157,7 @@ export function WorkoutEquipmentSheet({ exercise, config, machines, onSaveConfig
                 {saving ? "Saving…" : "Save equipment"}
               </button>
             ) : (
-              <p role="status" className="text-center text-green-400 font-medium py-2">&#x2713; Saved — the rest of the workout uses it</p>
+              <p role="status" className="text-center text-green-400 font-medium py-2">&#x2713; Saved{exercise ? " — the rest of the workout uses it" : ""}</p>
             )}
           </div>
         </div>

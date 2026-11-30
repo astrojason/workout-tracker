@@ -14,7 +14,7 @@ test.describe("equipment during a workout", () => {
     const sheet = page.getByRole("dialog", { name: "Equipment" });
     await expect(sheet).toBeVisible();
     await expect(sheet.getByLabel("Equipment for KB Swing")).toBeVisible();
-    await expect(sheet.getByText("Gym machines")).toBeVisible();
+    await expect(sheet.getByRole("heading", { name: "Gym machines" })).toBeVisible();
     await sheet.getByRole("button", { name: "Close equipment" }).click();
     await expect(sheet).not.toBeVisible();
     await expect(page.getByRole("heading", { name: "KB Swing" })).toBeVisible();
@@ -39,5 +39,18 @@ test.describe("equipment during a workout", () => {
     await expect(sheet.getByText(/KB Swing now uses PowerBlock .* for this workout/)).toBeVisible();
     await sheet.getByRole("button", { name: "Close equipment" }).click();
     await expect(page.getByText("PowerBlock: 50 lbs")).toBeVisible();
+  });
+});
+
+test.describe("equipment in a custom workout", () => {
+  test("opens your equipment and gym machines, without an exercise switcher", async ({ page }) => {
+    await page.goto("/test-preview/custom-workout");
+    await page.getByRole("button", { name: "Equipment", exact: true }).click();
+    const sheet = page.getByRole("dialog", { name: "Equipment" });
+    await expect(sheet.getByText("Kettlebells")).toBeVisible();
+    await expect(sheet.getByRole("heading", { name: "Gym machines" })).toBeVisible();
+    await expect(sheet.getByLabel(/^Equipment for/)).toHaveCount(0);
+    await sheet.getByRole("button", { name: "Close equipment" }).click();
+    await expect(page.getByRole("heading", { name: "Custom Workout" })).toBeVisible();
   });
 });

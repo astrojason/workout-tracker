@@ -14,6 +14,7 @@ export interface AddedExercise {
   definition?: ExerciseDefinition; // set when the name matches an exercise in the library
   isTimeBased: boolean;
   sets: AddedSetEntry[];
+  lastSetRating?: CompletedSet["rating"]; // how the last set felt, for progression (Workout complete screen)
 }
 
 const isWhole = (text: string) => /^\d+$/.test(text.trim()) && Number(text.trim()) > 0;
@@ -29,7 +30,7 @@ export function addedSetError(entry: AddedSetEntry, isTimeBased: boolean): strin
 
 // Throws on a blank name, no sets or an invalid set, so nothing half-valid is ever saved.
 export function buildAddedExercise(existing: CompletedSet[], added: AddedExercise, timestamp: Date): CompletedSet[] {
-  const { definition, isTimeBased } = added;
+  const { definition, isTimeBased, lastSetRating } = added;
   const name = definition?.name ?? added.name.trim();
   if (!name) throw new Error("Pick or type an exercise");
   if (added.sets.length === 0) throw new Error("Add at least one set");
@@ -61,6 +62,7 @@ export function buildAddedExercise(existing: CompletedSet[], added: AddedExercis
       notes: null,
       isTimeBased,
       phase: "main",
+      ...(lastSetRating && i === added.sets.length - 1 ? { rating: lastSetRating } : {}),
     };
   });
 }

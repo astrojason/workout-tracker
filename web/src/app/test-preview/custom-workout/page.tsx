@@ -2,6 +2,8 @@
 
 import { notFound } from "next/navigation";
 import { CustomWorkout } from "@/components/workout/CustomWorkout";
+import { WorkoutEquipmentSheet } from "@/components/workout/WorkoutEquipmentSheet";
+import { DEFAULT_EQUIPMENT_CONFIG } from "@/lib/equipment-calculator";
 
 export default function CustomWorkoutTestPage() {
   // Browser-test fixture only. Production builds expose no preview UI or data.
@@ -15,6 +17,16 @@ export default function CustomWorkoutTestPage() {
       }
       onFinish={async () => []}
       onClose={() => {}}
+      renderEquipment={(close) => (
+        <WorkoutEquipmentSheet
+          config={DEFAULT_EQUIPMENT_CONFIG}
+          machines={[]}
+          onSaveConfig={async () => true}
+          onSwitchEquipment={async () => false}
+          onClose={close}
+          machinesSlot={<p className="text-sm text-gray-400">No gym machines yet.</p>}
+        />
+      )}
       onScanPhoto={async () => {
         if (new URLSearchParams(window.location.search).get("fail") === "1") {
           throw new Error("OpenAI API error 529: overloaded");

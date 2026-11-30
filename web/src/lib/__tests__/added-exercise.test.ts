@@ -60,6 +60,13 @@ describe("buildAddedExercise", () => {
     expect(row).toMatchObject({ equipmentType: "band", equipmentDetail: "Red", actualWeight: 0 });
   });
 
+  it("rates the last set when a rating is given (for progression), and only the last", () => {
+    const sets = buildAddedExercise([], {
+      name: "Curl", isTimeBased: false, lastSetRating: "easy", sets: [{ weight: "20", reps: "10" }, { weight: "20", reps: "10" }],
+    }, now);
+    expect(sets.map((s) => s.rating)).toEqual([undefined, "easy"]);
+  });
+
   it("refuses a blank name, no sets, or an invalid set, naming the set", () => {
     expect(() => buildAddedExercise([], { name: "  ", isTimeBased: false, sets: [{ weight: "1", reps: "1" }] }, now)).toThrow("Pick or type an exercise");
     expect(() => buildAddedExercise([], { name: "Curl", isTimeBased: false, sets: [] }, now)).toThrow("Add at least one set");

@@ -12,7 +12,7 @@ import { dateKey, sessionDate } from "./workout-consistency";
 import type {
   Program, Workout, Exercise, UserSettings, WorkoutSessionDoc,
   CompletedSet, PersonalRecordDoc, PRResult, UserEquipmentConfig, ExerciseDefinition,
-  EquipmentType, ProgressionRule, GymMachine, BodyMeasurementDoc, BodyMeasurementInput, ProgramExerciseWeight,
+  EquipmentType, ProgressionRule, GymMachine, BodyMeasurementDoc, BodyMeasurementInput, ProgramExerciseWeight, ProgressionChange,
 } from "./types";
 
 // ── Path helpers ──
@@ -574,6 +574,12 @@ export async function updateSessionSets(
 export async function appendSessionSets(userId: string, sessionId: string, sets: CompletedSet[]): Promise<void> {
   await updateDoc(doc(sessionsCol(userId), sessionId), { sets: arrayUnion(...sets) });
   await rebuildLastPerformance(userId);
+}
+
+// Replaces the record of the program weights a session changed (an exercise added after it
+// was saved progressed one), so deleting the session still undoes them all.
+export async function setSessionProgressionChanges(userId: string, sessionId: string, progressionChanges: ProgressionChange[]): Promise<void> {
+  await updateDoc(doc(sessionsCol(userId), sessionId), { progressionChanges });
 }
 
 export async function getSession(

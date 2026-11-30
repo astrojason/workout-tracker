@@ -52,9 +52,10 @@ interface WorkoutCompleteProps {
   saveError?: string | null;
   onRetrySave?: () => void;
   coachSlot?: ReactNode; // shown once the session is saved, so the coach sees persisted results
+  addExerciseSlot?: ReactNode; // "Add exercise", once saved: the sets are appended to the saved session
 }
 
-export function WorkoutComplete({ session, onDone, isSaving, saveError, onRetrySave, coachSlot }: WorkoutCompleteProps) {
+export function WorkoutComplete({ session, onDone, isSaving, saveError, onRetrySave, coachSlot, addExerciseSlot }: WorkoutCompleteProps) {
   const duration = Math.round((Date.now() - session.startTime.getTime()) / 1000);
   const completedSets = session.completedSets.filter((s) => s.completed);
   const grouped = groupByOccurrence(session);
@@ -127,6 +128,8 @@ export function WorkoutComplete({ session, onDone, isSaving, saveError, onRetryS
             ))}
           </div>
         </div>
+
+        {!isSaving && !saveError && addExerciseSlot && <div className="mb-6">{addExerciseSlot}</div>}
 
         {!isSaving && !saveError && coachSlot}
 

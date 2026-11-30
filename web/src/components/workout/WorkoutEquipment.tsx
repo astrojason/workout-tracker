@@ -12,12 +12,12 @@ import { WorkoutEquipmentSheet } from "./WorkoutEquipmentSheet";
 // of the workout to what was saved.
 export function WorkoutEquipment({ userId, exercise, config, onSaveConfig, definitions, onDefinitionsChanged, onRefit, onClose }: {
   userId: string;
-  exercise: ResolvedExercise;
+  exercise?: ResolvedExercise; // absent in custom and checklist workouts (no exercise switcher)
   config: UserEquipmentConfig;
   onSaveConfig: (config: UserEquipmentConfig) => Promise<boolean>; // reports its own error
   definitions: Record<string, ExerciseDefinition>;
   onDefinitionsChanged: () => void; // an exercise or machine changed, so future workouts use it
-  onRefit: (config: UserEquipmentConfig, options: RefitOptions) => void;
+  onRefit?: (config: UserEquipmentConfig, options: RefitOptions) => void; // a programmed workout to re-fit
   onClose: () => void;
 }) {
   const { showError } = useError();
@@ -36,10 +36,11 @@ export function WorkoutEquipment({ userId, exercise, config, onSaveConfig, defin
       onClose={onClose}
       onSaveConfig={async (next) => {
         const ok = await onSaveConfig(next);
-        if (ok) onRefit(next, { machines: gym.machines });
+        if (ok) onRefit?.(next, { machines: gym.machines });
         return ok;
       }}
       onSwitchEquipment={async (fields, todayOnly) => {
+        if (!exercise) return false;
         if (!todayOnly) {
           try {
             await updateExerciseDefinitionMeta(userId, exercise.definitionId, fields);
@@ -50,7 +51,7 @@ export function WorkoutEquipment({ userId, exercise, config, onSaveConfig, defin
           onDefinitionsChanged();
         }
         const machine = fields.machineId ? gym.machines.find((m) => m.id === fields.machineId) : undefined;
-        onRefit(config, {
+        onRefit?.(config, {
           machines: gym.machines,
           switches: [{ definitionId: exercise.definitionId, fields: { ...fields, weightOptions: machine?.plates ?? null }, todayOnly }],
         });
@@ -67,7 +68,7 @@ export function WorkoutEquipment({ userId, exercise, config, onSaveConfig, defin
             const ok = await gym.update(id, name, plates);
             if (ok) {
               onDefinitionsChanged();
-              onRefit(config, { machines: gym.machines.map((m) => (m.id === id ? { ...m, name, plates } : m)) });
+              onRefit?.(config, { machines: gym.machines.map((m) => (m.id === id ? { ...m, name, plates } : m)) });
             }
             return ok;
           }}

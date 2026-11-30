@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, type ReactNode } from "react";
 import type { ResolvedWorkout, CompletedSet, WorkoutSessionDoc, ResolvedExercise } from "@/lib/types";
 import { repTargetDisplay, isTimeBased, formatTimeValue } from "@/lib/types";
 import { getTodayChecklistSession, upsertChecklistSession } from "@/lib/firestore";
@@ -12,9 +12,11 @@ interface ChecklistWorkoutProps {
   workout: ResolvedWorkout;
   userId: string;
   onClose: () => void;
+  renderEquipment?: (onClose: () => void) => ReactNode; // the equipment sheet; absent when signed out
 }
 
-export function ChecklistWorkout({ workout, userId, onClose }: ChecklistWorkoutProps) {
+export function ChecklistWorkout({ workout, userId, onClose, renderEquipment }: ChecklistWorkoutProps) {
+  const [showEquipment, setShowEquipment] = useState(false);
   const [completedOrders, setCompletedOrders] = useState<Set<number>>(new Set());
   const [firestoreId, setFirestoreId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -167,16 +169,24 @@ export function ChecklistWorkout({ workout, userId, onClose }: ChecklistWorkoutP
           <div className="font-bold">{workout.programName}</div>
           <div className="text-sm text-gray-400">{workout.dayOfWeek}</div>
         </div>
-        <button
-          onClick={onClose}
-          className="text-gray-400 hover:text-white p-2 transition"
-          aria-label="Close"
-        >
-          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
+        <div className="flex items-center gap-2">
+          {renderEquipment && (
+            <button type="button" onClick={() => setShowEquipment(true)} className="h-8 px-3 rounded-lg bg-gray-800 hover:bg-gray-700 text-xs font-semibold text-gray-200">
+              Equipment
+            </button>
+          )}
+          <button
+            onClick={onClose}
+            className="text-gray-400 hover:text-white p-2 transition"
+            aria-label="Close"
+          >
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
       </div>
+      {showEquipment && renderEquipment?.(() => setShowEquipment(false))}
 
       {/* Progress */}
       <div className="px-4 pt-2">

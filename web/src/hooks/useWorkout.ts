@@ -15,6 +15,8 @@ import { currentSetView } from "@/lib/inserted-set";
 import { nextSetSummary } from "@/lib/next-set";
 import { checkForPRs } from "@/lib/pr-detector";
 import { saveSession, updateProgramExerciseWeight } from "@/lib/firestore";
+import { addExerciseAfterTheFact } from "@/lib/add-exercise-to-session";
+import { progressAddedExercise } from "@/lib/finished-workout-extra";
 import { Timestamp } from "firebase/firestore";
 import { useSound } from "./useSound";
 import { useError } from "@/components/providers/ErrorProvider";
@@ -99,6 +101,9 @@ export function useWorkout(userId: string | null) {
   const [pausedSession, setPausedSession] = useState<ActiveSession | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  // The finished workout's saved session, so an exercise added on the Workout complete screen
+  // can be appended to it.
+  const [savedSessionId, setSavedSessionId] = useState<string | null>(null);
   // True once endWorkoutInternal has started, so repeated taps can't save duplicate sessions.
   const endingRef = useRef(false);
   const pendingSaveRef = useRef<{ sets: CompletedSet[]; prs: PRResult[]; duration: number; date: import("firebase/firestore").Timestamp; progressionChanges: ProgressionChange[] } | null>(null);
@@ -581,7 +586,7 @@ export function useWorkout(userId: string | null) {
     pendingSaveRef.current = { sets, prs: allPRs, duration, date: saveDate, progressionChanges };
 
     try {
-      await saveSession(userId, {
+      const savedId = await saveSession(userId, {
         programId: session.workout.programId,
         programName: session.workout.programName,
         week: session.workout.week,
@@ -593,6 +598,7 @@ export function useWorkout(userId: string | null) {
         progressionChanges,
       });
       pendingSaveRef.current = null;
+      setSavedSessionId(savedId);
       clearPersistedSession();
       setIsSaving(false);
       setSession((prev) => prev ? { ...prev, prsAchieved: allPRs } : prev);
@@ -624,6 +630,7 @@ export function useWorkout(userId: string | null) {
     }
     clearPersistedSession();
     endingRef.current = false;
+    setSavedSessionId(null);
     setPausedSession(null);
     setSession(null);
   }, []);
@@ -713,7 +720,7 @@ export function useWorkout(userId: string | null) {
     setSaveError(null);
     setIsSaving(true);
     try {
-      await saveSession(userId, {
+      const savedId = await saveSession(userId, {
         programId: session.workout.programId,
         programName: session.workout.programName,
         week: session.workout.week,
@@ -725,6 +732,7 @@ export function useWorkout(userId: string | null) {
         progressionChanges,
       });
       pendingSaveRef.current = null;
+      setSavedSessionId(savedId);
       clearPersistedSession();
       setIsSaving(false);
       setSession((prev) => prev ? { ...prev, prsAchieved: prs } : prev);
@@ -761,6 +769,32 @@ export function useWorkout(userId: string | null) {
     });
   }, []);
 
+  // An exercise added on the Workout complete screen: appended to the saved session (PRs checked),
+  // and if it's in this program its program weight progresses (finished-workout-extra.ts).
+  // `definitions` are scoped to this program's weights. Throws if the sets can't be saved; a
+  // progression failure is shown but the sets stay added.
+  const addFinishedExercise = useCallback(async (
+    sets: CompletedSet[], definitions: Record<string, ExerciseDefinition>,
+  ): Promise<{ prs: PRResult[]; note: string | null }> => {
+    if (!userId || !session || !savedSessionId) throw new Error("The workout isn't saved yet, so an exercise can't be added to it.");
+    const prs = await addExerciseAfterTheFact(userId, savedSessionId, sets);
+    setSession((prev) => prev ? { ...prev, completedSets: [...prev.completedSets, ...sets], prsAchieved: [...prev.prsAchieved, ...prs] } : prev);
+    const definition = sets[0]?.definitionId ? definitions[sets[0].definitionId] : undefined;
+    if (!definition) return { prs, note: null };
+    try {
+      const change = await progressAddedExercise(userId, {
+        sessionId: savedSessionId, programId: session.workout.programId, definition, sets, config: equipmentConfigRef.current,
+      });
+      if (!change) return { prs, note: null };
+      const unit = definition.equipmentType === "assisted_pullup" ? " bands" : " lb";
+      const band = change.after.equipmentDetail && change.after.equipmentDetail !== change.before.equipmentDetail ? ` (${change.after.equipmentDetail} band)` : "";
+      return { prs, note: `${definition.name}: ${change.after.currentWeight}${unit}${band} next time` };
+    } catch (err) {
+      showError(err);
+      return { prs, note: null };
+    }
+  }, [userId, session, savedSessionId, showError]);
+
   // Equipment changed mid-workout: the rest of the workout (weights, warm-ups) and the
   // end-of-workout progression use the new equipment. See lib/refit-session.ts.
   const refitEquipment = useCallback((config: UserEquipmentConfig, rules: WarmupRules, options?: RefitOptions) => {
@@ -793,5 +827,7 @@ export function useWorkout(userId: string | null) {
     canAddAnotherSet,
     addAnotherSet,
     refitEquipment,
+    canAddFinishedExercise: savedSessionId !== null,
+    addFinishedExercise,
   };
 }

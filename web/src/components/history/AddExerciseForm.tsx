@@ -13,15 +13,23 @@ const inputCls = "h-9 rounded-lg border bg-gray-800 px-2 text-white outline-none
 
 type Confirm = { kind: "cancel" } | { kind: "remove"; index: number };
 
+type Rating = NonNullable<CompletedSet["rating"]>;
+const RATINGS: { value: Rating; label: string }[] = [{ value: "easy", label: "Easy" }, { value: "normal", label: "Normal" }, { value: "hard", label: "Hard" }];
+// What a save can report: the PRs, and optionally a line to show (e.g. the weight for next time).
+export type AddExerciseResult = PRResult[] | { prs: PRResult[]; note?: string | null };
+
 // "Add exercise" for a session that's already saved: pick an exercise from the library (or type a
-// new name), enter its sets and save. The sets go after the session's last exercise. Program
-// weights and progression aren't changed (see addExerciseAfterTheFact).
-export function AddExerciseForm({ definitions, existingSets, sessionDate, disabledReason, onAdd }: {
+// new name), enter its sets and save. The sets go after the session's last exercise. In History,
+// program weights and progression aren't changed (see addExerciseAfterTheFact). On the Workout
+// complete screen (`rateLastSet`) it also asks how the last set felt, so an exercise in the
+// program can progress (see finished-workout-extra.ts).
+export function AddExerciseForm({ definitions, existingSets, sessionDate, disabledReason, onAdd, rateLastSet = false }: {
   definitions: Record<string, ExerciseDefinition>;
   existingSets: CompletedSet[];
   sessionDate: Date; // the added sets are stamped with the session's date, not today's
   disabledReason?: string | null; // why adding is unavailable right now, e.g. unsaved edits
-  onAdd: (sets: CompletedSet[]) => Promise<PRResult[]>;
+  onAdd: (sets: CompletedSet[]) => Promise<AddExerciseResult>;
+  rateLastSet?: boolean;
 }) {
   const { showError } = useError();
   const id = useId();
@@ -31,7 +39,8 @@ export function AddExerciseForm({ definitions, existingSets, sessionDate, disabl
   const [sets, setSets] = useState<AddedSetEntry[]>([EMPTY_SET]);
   const [saving, setSaving] = useState(false);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
-  const [added, setAdded] = useState<{ name: string; count: number; prs: PRResult[] } | null>(null);
+  const [added, setAdded] = useState<{ name: string; count: number; prs: PRResult[]; note?: string | null } | null>(null);
+  const [rating, setRating] = useState<Rating>("normal");
 
   const definition = findDefinitionByName(definitions, name);
   const timed = definition ? definition.isTimeBased : manualTimed;
@@ -44,6 +53,7 @@ export function AddExerciseForm({ definitions, existingSets, sessionDate, disabl
     setName("");
     setManualTimed(false);
     setSets([EMPTY_SET]);
+    setRating("normal");
     setConfirm(null);
     setOpen(false);
   }
@@ -61,9 +71,10 @@ export function AddExerciseForm({ definitions, existingSets, sessionDate, disabl
     if (!canSave) return;
     setSaving(true);
     try {
-      const newSets = buildAddedExercise(existingSets, { name, definition, isTimeBased: timed, sets }, sessionDate);
-      const prs = await onAdd(newSets);
-      setAdded({ name: newSets[0].exerciseName, count: newSets.length, prs });
+      const newSets = buildAddedExercise(existingSets, { name, definition, isTimeBased: timed, sets, ...(rateLastSet ? { lastSetRating: rating } : {}) }, sessionDate);
+      const result = await onAdd(newSets);
+      const { prs, note } = Array.isArray(result) ? { prs: result, note: null } : result;
+      setAdded({ name: newSets[0].exerciseName, count: newSets.length, prs, note });
       reset();
     } catch (err) {
       showError(err);
@@ -90,6 +101,7 @@ export function AddExerciseForm({ definitions, existingSets, sessionDate, disabl
             {added.prs.map((p) => (
               <span key={p.type} className="ml-3 text-yellow-400">New {PR_LABEL[p.type]} PR</span>
             ))}
+            {added.note && <span className="block text-gray-300">{added.note}</span>}
           </div>
         )}
       </div>
@@ -104,7 +116,11 @@ export function AddExerciseForm({ definitions, existingSets, sessionDate, disabl
     >
       <div>
         <h3 className="font-semibold">Add exercise</h3>
-        <p className="text-xs text-gray-500">Logged as part of this session. Program weights aren&apos;t changed.</p>
+        <p className="text-xs text-gray-500">
+          {rateLastSet
+            ? "Logged as part of this workout. If it's in this program, its weight progresses from how the last set felt."
+            : "Logged as part of this session. Program weights aren't changed."}
+        </p>
       </div>
       <div>
         <label htmlFor={`${id}-name`} className="block text-sm text-gray-400 mb-1">Exercise</label>
@@ -177,6 +193,18 @@ export function AddExerciseForm({ definitions, existingSets, sessionDate, disabl
           );
         })}
       </ol>
+      {rateLastSet && (
+        <fieldset className="flex flex-wrap items-center gap-3 text-sm">
+          <legend className="sr-only">How the last set felt</legend>
+          <span className="text-gray-400" aria-hidden="true">Last set felt</span>
+          {RATINGS.map((r) => (
+            <label key={r.value} className="inline-flex items-center gap-1.5">
+              <input type="radio" name={`${id}-rating`} value={r.value} checked={rating === r.value} disabled={saving} onChange={() => setRating(r.value)} />
+              {r.label}
+            </label>
+          ))}
+        </fieldset>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" disabled={saving}
           onClick={() => setSets((ss) => [...ss, { weight: ss[ss.length - 1]?.weight ?? "", reps: "" }])}
