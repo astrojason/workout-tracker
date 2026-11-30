@@ -117,13 +117,15 @@ function toWarmups(base: ResolvedExercise, steps: Step[], idPrefix: string, rest
   }));
 }
 
-export function rampWarmups(exercises: ResolvedExercise[], config?: UserEquipmentConfig, rules: WarmupRules = DEFAULT_WARMUP_RULES): ResolvedExercise[] {
+// `alreadyWarmed`: lifts warmed up earlier in the workout than `exercises` starts (used when the
+// rest of a workout in progress is rebuilt), which get no new warm-up.
+export function rampWarmups(exercises: ResolvedExercise[], config?: UserEquipmentConfig, rules: WarmupRules = DEFAULT_WARMUP_RULES, alreadyWarmed: Iterable<string> = []): ResolvedExercise[] {
   const workByLift = new Map<string, ResolvedExercise>();
   for (const e of exercises) {
     if (e.phase !== "warmup" && !workByLift.has(e.definitionId)) workByLift.set(e.definitionId, e);
   }
   // A lift with a warm-up row anywhere in the workout is already covered by that row.
-  const warmedLifts = new Set(exercises.filter((e) => e.phase === "warmup").map((e) => e.definitionId));
+  const warmedLifts = new Set([...alreadyWarmed, ...exercises.filter((e) => e.phase === "warmup").map((e) => e.definitionId)]);
 
   const rampedLifts = new Set<string>();
   const result: ResolvedExercise[] = [];

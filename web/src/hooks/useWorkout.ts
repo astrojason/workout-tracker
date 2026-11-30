@@ -10,6 +10,7 @@ import type { ProgressionChange } from "@/lib/types";
 import { computeNextWeight, liveEasyBump } from "@/lib/progression-service";
 import { DEFAULT_WARMUP_RULES, type WarmupRules } from "@/lib/warmup-rules";
 import { rampWarmups } from "@/lib/warmup-ramp";
+import { refitSession, type RefitOptions } from "@/lib/refit-session";
 import { currentSetView } from "@/lib/inserted-set";
 import { nextSetSummary } from "@/lib/next-set";
 import { checkForPRs } from "@/lib/pr-detector";
@@ -760,6 +761,13 @@ export function useWorkout(userId: string | null) {
     });
   }, []);
 
+  // Equipment changed mid-workout: the rest of the workout (weights, warm-ups) and the
+  // end-of-workout progression use the new equipment. See lib/refit-session.ts.
+  const refitEquipment = useCallback((config: UserEquipmentConfig, rules: WarmupRules, options?: RefitOptions) => {
+    equipmentConfigRef.current = config;
+    setSession((prev) => (prev ? refitSession(prev, config, rules, options) : prev));
+  }, []);
+
   return {
     session,
     pausedSession,
@@ -784,5 +792,6 @@ export function useWorkout(userId: string | null) {
     isInsertedSet: onInsertedSet,
     canAddAnotherSet,
     addAnotherSet,
+    refitEquipment,
   };
 }

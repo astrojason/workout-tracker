@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, type ReactNode } from "react";
 import type { ActiveSession, ResolvedExercise, UserEquipmentConfig } from "@/lib/types";
 import { isTimeBased, formatTimeValue } from "@/lib/types";
 import { getEquipmentDisplay, nearestPowerBlock, stepPowerBlock } from "@/lib/equipment-calculator";
@@ -24,6 +24,8 @@ interface ActiveWorkoutProps {
   onDismiss: () => void;
   onPause: () => void;
   equipmentConfig?: UserEquipmentConfig;
+  // The equipment sheet, opened from the header; absent when equipment can't be edited (signed out).
+  renderEquipment?: (onClose: () => void) => ReactNode;
 }
 
 function SetsEditor({ currentSets, completedSets, onSave, onCancel }: {
@@ -197,9 +199,10 @@ function WeightEditor({ currentWeight, exercise, equipmentConfig, onSave, onCanc
 
 export function ActiveWorkout({
   session, onCompleteSet, onSkipSet, onSkipRest, onEndWorkout,
-  onUpdateWeight, onUpdateSets, onInsertSet, canAddAnotherSet = false, onAddAnotherSet, onDismiss, onPause, equipmentConfig,
+  onUpdateWeight, onUpdateSets, onInsertSet, canAddAnotherSet = false, onAddAnotherSet, onDismiss, onPause, equipmentConfig, renderEquipment,
 }: ActiveWorkoutProps) {
   const [showCompletion, setShowCompletion] = useState(false);
+  const [showEquipment, setShowEquipment] = useState(false);
   const [showEndConfirm, setShowEndConfirm] = useState(false);
   const [showWeightEditor, setShowWeightEditor] = useState(false);
   const [showSetsEditor, setShowSetsEditor] = useState(false);
@@ -316,6 +319,15 @@ export function ActiveWorkout({
           </div>
         </div>
         <div className="flex items-center gap-3 shrink-0">
+          {renderEquipment && (
+            <button
+              type="button"
+              onClick={() => setShowEquipment(true)}
+              className="h-8 px-3 rounded-lg bg-gray-800 hover:bg-gray-700 text-xs font-semibold text-gray-200"
+            >
+              Equipment
+            </button>
+          )}
           <span className={`px-2 py-1 rounded-full text-xs font-bold ${phaseColors[exercise.phase] || "bg-gray-600"}`}>
             {exercise.phase.charAt(0).toUpperCase() + exercise.phase.slice(1)}
           </span>
@@ -593,6 +605,7 @@ export function ActiveWorkout({
       )}
 
 
+      {showEquipment && renderEquipment?.(() => setShowEquipment(false))}
     </div>
   );
 }

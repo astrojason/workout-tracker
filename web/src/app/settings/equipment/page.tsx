@@ -5,15 +5,7 @@ import { rebaseDraft } from "@/lib/equipment-draft";
 import Link from "next/link";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useEquipmentConfig } from "@/hooks/useEquipmentConfig";
-import { BarbellSection } from "@/components/settings/BarbellSection";
-import { PlatesSection } from "@/components/settings/PlatesSection";
-import { PowerBlockSection } from "@/components/settings/PowerBlockSection";
-import { KettlebellsSection } from "@/components/settings/KettlebellsSection";
-import { BandsSection } from "@/components/settings/BandsSection";
-import { LoopBandsSection } from "@/components/settings/LoopBandsSection";
-import { FixedDumbbellsSection } from "@/components/settings/FixedDumbbellsSection";
-import { GripperSection } from "@/components/settings/GripperSection";
-import { AssistedPullupSection } from "@/components/settings/AssistedPullupSection";
+import { EquipmentSections } from "@/components/settings/EquipmentSections";
 import { EquipmentItemsSection } from "@/components/settings/EquipmentItemsSection";
 import type { UserEquipmentConfig } from "@/lib/types";
 
@@ -62,15 +54,7 @@ export default function EquipmentPage() {
         <div className="text-gray-400 text-center py-12">Loading...</div>
       ) : (
         <>
-          <BarbellSection config={draft} onChange={patch} />
-          <PlatesSection config={draft} onChange={patch} />
-          <PowerBlockSection config={draft} onChange={patch} />
-          <KettlebellsSection config={draft} onChange={patch} />
-          <BandsSection config={draft} onChange={patch} />
-          <LoopBandsSection config={draft} onChange={patch} />
-          <FixedDumbbellsSection config={draft} onChange={patch} />
-          <GripperSection config={draft} onChange={patch} />
-          <AssistedPullupSection config={draft} onChange={patch} />
+          <EquipmentSections config={draft} onChange={patch} />
           <EquipmentItemsSection items={config.items ?? []} onSaveItems={(items) => saveConfig({ ...config, items })} />
         </>
       )}

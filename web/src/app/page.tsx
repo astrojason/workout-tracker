@@ -12,6 +12,7 @@ import { ConsistencyCard } from "@/components/home/ConsistencyCard";
 import { HomeLayout } from "@/components/home/HomeLayout";
 import { DesktopOverview } from "@/components/overview/DesktopOverview";
 import { ActiveWorkout } from "@/components/workout/ActiveWorkout";
+import { WorkoutEquipment } from "@/components/workout/WorkoutEquipment";
 import { WorkoutComplete } from "@/components/workout/WorkoutComplete";
 import { CoachSection } from "@/components/workout/CoachSection";
 import { ChecklistWorkout } from "@/components/workout/ChecklistWorkout";
@@ -42,7 +43,7 @@ export default function HomePage() {
     currentWeek, getWorkoutsForDay, updateWorkout, refreshPrograms, settings,
   } = usePrograms(user?.uid ?? null);
   const workout = useWorkout(user?.uid ?? null);
-  const { config: equipmentConfig } = useEquipmentConfig(user?.uid ?? null);
+  const { config: equipmentConfig, saveConfig: saveEquipmentConfig } = useEquipmentConfig(user?.uid ?? null);
   const { definitions, reload: reloadDefinitions } = useExerciseDefinitions(user?.uid ?? null);
   // The landing page only needs the last week (week grid, this week's consistency). The weights
   // each exercise was last done at come from a small summary document (getLastPerformance), not
@@ -171,6 +172,18 @@ export default function HomePage() {
         onDismiss={workout.dismissWorkout}
         onPause={workout.pauseWorkout}
         equipmentConfig={equipmentConfig}
+        renderEquipment={user && workout.currentExercise ? (onClose) => (
+          <WorkoutEquipment
+            userId={user.uid}
+            exercise={workout.currentExercise!}
+            config={equipmentConfig}
+            onSaveConfig={saveEquipmentConfig}
+            definitions={definitions}
+            onDefinitionsChanged={reloadDefinitions}
+            onRefit={(config, options) => workout.refitEquipment(config, normalizeWarmupRules(settings.warmupRules), options)}
+            onClose={onClose}
+          />
+        ) : undefined}
       />
     );
   }
