@@ -8,6 +8,7 @@ import {
   LAST_PERFORMANCE_VERSION, applySessionToLastPerformance, buildLastPerformance,
   emptyLastPerformance, lastPerformanceSessions, type LastPerformanceDoc,
 } from "./last-performance-doc";
+import { dateKey, sessionDate } from "./workout-consistency";
 import type {
   Program, Workout, Exercise, UserSettings, WorkoutSessionDoc,
   CompletedSet, PersonalRecordDoc, PRResult, UserEquipmentConfig, ExerciseDefinition,
@@ -27,6 +28,9 @@ function equipmentRef(userId: string) {
 }
 function lastPerformanceRef(userId: string) {
   return doc(db, "users", userId, "settings", "lastPerformance");
+}
+function activityRef(userId: string) {
+  return doc(db, "users", userId, "settings", "activity");
 }
 function programsCol(userId: string) {
   return collection(db, "users", userId, "programs");
@@ -392,6 +396,54 @@ export async function getLastPerformance(userId: string): Promise<WorkoutSession
   return lastPerformanceSessions(await loadLastPerformanceDoc(userId));
 }
 
+// ── Activity (all-time completed workout dates) ──
+// One small document listing the local dates with a completed workout, so the all-time streak
+// doesn't need the whole session history. Built from history the first time it's read.
+
+export interface ActivityDoc {
+  version: number;
+  completedDates: string[];
+}
+const ACTIVITY_VERSION = 1;
+
+function validActivity(snap: { exists: () => boolean; data: () => unknown }): ActivityDoc | null {
+  if (!snap.exists()) return null;
+  const data = snap.data() as ActivityDoc;
+  return data?.version === ACTIVITY_VERSION ? data : null;
+}
+
+export async function rebuildActivity(userId: string, excludeSessionId?: string): Promise<ActivityDoc> {
+  const snap = await getDocs(query(sessionsCol(userId), where("completed", "==", true)));
+  const dates = new Set<string>();
+  for (const d of snap.docs) {
+    const data = d.data() as WorkoutSessionDoc;
+    if (d.id === excludeSessionId || data.completed !== true) continue;
+    dates.add(dateKey(sessionDate(data.date)));
+  }
+  const rebuilt = { version: ACTIVITY_VERSION, completedDates: [...dates].sort() };
+  await setDoc(activityRef(userId), rebuilt);
+  return rebuilt;
+}
+
+// Live completed dates. Builds the record from history if it's missing or an old version.
+export function subscribeToActivity(
+  userId: string,
+  callback: (completedDates: string[]) => void,
+  onError: (error: Error) => void,
+): () => void {
+  let rebuilding = false;
+  return onSnapshot(activityRef(userId), (snap) => {
+    const current = validActivity(snap);
+    if (current) {
+      callback(current.completedDates);
+      return;
+    }
+    if (rebuilding) return;
+    rebuilding = true;
+    rebuildActivity(userId).catch(onError); // the write fires this listener again
+  }, onError);
+}
+
 // Writes a session and folds it into the summary in one transaction, so the two can't disagree
 // and a failed save leaves neither behind (a retry can't create a duplicate).
 async function writeSessionWithSummary(
@@ -401,7 +453,14 @@ async function writeSessionWithSummary(
   await runTransaction(db, async (tx) => {
     const summaryRef = lastPerformanceRef(userId);
     const current = validLastPerformance(await tx.get(summaryRef)) ?? emptyLastPerformance();
+    // Only extend an activity record that already exists; a missing one is built from the
+    // whole history (this session included) the next time it's read.
+    const activity = data.completed ? validActivity(await tx.get(activityRef(userId))) : null;
     tx.set(sessionRef, data);
+    const day = dateKey(sessionDate(data.date));
+    if (activity && !activity.completedDates.includes(day)) {
+      tx.set(activityRef(userId), { ...activity, completedDates: [...activity.completedDates, day].sort() });
+    }
     tx.set(summaryRef, applySessionToLastPerformance(current, { ...data, id: sessionRef.id } as WorkoutSessionDoc));
   });
 }
@@ -547,6 +606,10 @@ export async function deleteSession(userId: string, sessionId: string): Promise<
   const summary = validLastPerformance(await getDoc(lastPerformanceRef(userId)));
   if (summary && Object.values(summary.entries).some((e) => e.sessionId === sessionId)) {
     await rebuildLastPerformance(userId, sessionId);
+  }
+  // A deleted workout may have been the only one that day, so rebuild the streak dates without it.
+  if (session?.completed && validActivity(await getDoc(activityRef(userId)))) {
+    await rebuildActivity(userId, sessionId);
   }
   await deleteDoc(sessionRef);
 }

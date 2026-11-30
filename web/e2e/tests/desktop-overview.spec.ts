@@ -125,7 +125,7 @@ test.describe("desktop overview", () => {
 
   test("the consistency card shows the current streak", async ({ page }) => {
     const card = page.getByRole("region", { name: "Consistency" });
-    await expect(card).toContainText("5 day streak");
+    await expect(card).toContainText("5 workout streak");
     await expect(card).toContainText("This week: 2/4 planned sessions");
   });
 

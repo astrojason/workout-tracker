@@ -21,7 +21,7 @@ export function ConsistencyCard({
       <div className="mt-3 flex items-end justify-between gap-4">
         <div>
           <p className="text-2xl font-bold text-orange-300">
-            {currentStreak} day streak
+            {currentStreak} workout streak
           </p>
           <p className="mt-1 text-sm text-gray-400">
             {plannedThisWeek === 0

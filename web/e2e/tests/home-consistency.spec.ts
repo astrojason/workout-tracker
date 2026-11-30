@@ -8,7 +8,7 @@ test.describe("home workout consistency", () => {
     await page.goto("/test-preview/consistency");
 
     await expect(page.getByRole("heading", { name: "Workout consistency" })).toBeVisible();
-    await expect(page.getByText("3 day streak")).toBeVisible();
+    await expect(page.getByText("3 workout streak")).toBeVisible();
     await expect(page.getByText("This week: 3/4 planned sessions")).toBeVisible();
     await expect(page.getByRole("progressbar", { name: "Weekly workout progress" })).toBeVisible();
   });

@@ -246,3 +246,15 @@ describe("custom workouts count for the day", () => {
     expect(result.currentStreak).toBe(1);
   });
 });
+
+describe("all-time streak", () => {
+  it("counts stored completed dates older than the loaded sessions", () => {
+    const result = calculateWorkoutConsistency(
+      [session("fri", "2026-09-04", { dayOfWeek: "Friday" })],
+      schedule,
+      new Date("2026-09-04T18:00:00"),
+      ["2026-08-20", "2026-08-21", "2026-08-23", "2026-08-24", "2026-08-26", "2026-08-28", "2026-08-30", "2026-09-01", "2026-09-02"],
+    );
+    expect(result.currentStreak).toBe(10);
+  });
+});

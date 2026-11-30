@@ -13,7 +13,7 @@ export interface WorkoutConsistency {
   plannedThisWeek: number;
 }
 
-function sessionDate(value: WorkoutSessionDoc["date"]): Date {
+export function sessionDate(value: WorkoutSessionDoc["date"]): Date {
   if (value instanceof Date) return value;
   if (typeof (value as { toDate?: unknown }).toDate === "function") {
     return (value as { toDate: () => Date }).toDate();
@@ -25,7 +25,8 @@ function startOfLocalDay(value: Date): Date {
   return new Date(value.getFullYear(), value.getMonth(), value.getDate());
 }
 
-function dateKey(value: Date): string {
+// Local YYYY-MM-DD.
+export function dateKey(value: Date): string {
   const year = value.getFullYear();
   const month = String(value.getMonth() + 1).padStart(2, "0");
   const day = String(value.getDate()).padStart(2, "0");
@@ -48,9 +49,13 @@ export function calculateWorkoutConsistency(
   sessions: WorkoutSessionDoc[],
   schedules: ProgramSchedule[],
   now = new Date(),
+  // All-time completed dates (the stored activity record), so the streak isn't limited to the
+  // sessions loaded. Merged with `sessions`, which covers a workout the record hasn't caught up to.
+  historyDates: Iterable<string> = [],
 ): WorkoutConsistency {
   const completedSessions = sessions.filter((session) => session.completed);
-  const completedDates = new Set(completedSessions.map((session) => dateKey(sessionDate(session.date))));
+  const completedDates = new Set(historyDates);
+  for (const session of completedSessions) completedDates.add(dateKey(sessionDate(session.date)));
 
   // "Don't miss twice": a day with a completed workout adds one; a single empty (or
   // skipped) day neither adds nor breaks; two empty days in a row end the streak.

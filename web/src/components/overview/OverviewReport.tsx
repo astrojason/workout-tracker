@@ -326,7 +326,7 @@ export function OverviewReport(props: OverviewReportProps) {
         >
           <div className="px-5 py-4 flex flex-col gap-4">
             <div>
-              <p className="text-2xl font-bold text-orange-300">{props.consistency.currentStreak} day streak</p>
+              <p className="text-2xl font-bold text-orange-300">{props.consistency.currentStreak} workout streak</p>
               <p className="text-sm text-gray-400">
                 {props.consistency.plannedThisWeek === 0
                   ? "No sessions planned this week"

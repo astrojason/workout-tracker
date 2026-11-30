@@ -19,6 +19,7 @@ import { isChecklistWorkout, resolveWorkout } from "@/lib/types";
 import type { ResolvedWorkout, Workout } from "@/lib/types";
 import { useError } from "@/components/providers/ErrorProvider";
 import { useHistory } from "@/hooks/useHistory";
+import { useActivity } from "@/hooks/useActivity";
 import { NativeHomeSummary } from "@/components/home/NativeHomeSummary";
 import { buildHomeSummary } from "@/lib/home-summary";
 import { getLastPerformance } from "@/lib/firestore";
@@ -47,6 +48,7 @@ export default function HomePage() {
   // each exercise was last done at come from a small summary document (getLastPerformance), not
   // the session history, so neither the landing page nor starting a workout loads it.
   const { sessions, loading: historyLoading } = useHistory(user?.uid ?? null, 7);
+  const activityDates = useActivity(user?.uid ?? null); // all-time workout dates, for the streak
   const [lastPerformance, setLastPerformance] = useState<WorkoutSessionDoc[] | null>(null);
   const [customLoading, setCustomLoading] = useState(false);
   const [checklistWorkout, setChecklistWorkout] = useState<ResolvedWorkout | null>(null);
@@ -304,6 +306,7 @@ export default function HomePage() {
       days: getAvailableDays(program.id),
     })),
     today,
+    activityDates,
   );
 
   const todayISO = today.toLocaleDateString("en-CA");
