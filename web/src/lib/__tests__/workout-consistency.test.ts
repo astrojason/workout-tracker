@@ -41,7 +41,8 @@ describe("calculateWorkoutConsistency", () => {
       new Date("2026-09-04T18:00:00"),
     );
 
-    expect(result).toEqual({ currentStreak: 3, completedThisWeek: 3, plannedThisWeek: 4 });
+    // Tuesday was missed once, which neither breaks nor adds to the streak.
+    expect(result).toEqual({ currentStreak: 5, completedThisWeek: 3, plannedThisWeek: 4 });
   });
 
   it("keeps a streak alive when the most recent workout was yesterday", () => {
@@ -52,6 +53,68 @@ describe("calculateWorkoutConsistency", () => {
     );
 
     expect(result.currentStreak).toBe(2);
+  });
+
+  describe("don't miss twice", () => {
+    // 2026-09-01 Tue … 2026-09-07 Mon.
+    it("a single missed day neither breaks nor adds to the streak", () => {
+      const result = calculateWorkoutConsistency(
+        [session("a", "2026-09-01"), session("b", "2026-09-02"), session("c", "2026-09-04"), session("d", "2026-09-05")],
+        schedule,
+        new Date("2026-09-05T18:00:00"),
+      );
+      expect(result.currentStreak).toBe(4);
+    });
+
+    it("survives several single misses spread out", () => {
+      const result = calculateWorkoutConsistency(
+        [session("a", "2026-09-01"), session("b", "2026-09-03"), session("c", "2026-09-05"), session("d", "2026-09-07")],
+        schedule,
+        new Date("2026-09-07T18:00:00"),
+      );
+      expect(result.currentStreak).toBe(4);
+    });
+
+    it("two missed days in a row break the streak", () => {
+      const result = calculateWorkoutConsistency(
+        [session("a", "2026-09-01"), session("b", "2026-09-02"), session("c", "2026-09-05"), session("d", "2026-09-06")],
+        schedule,
+        new Date("2026-09-06T18:00:00"),
+      );
+      expect(result.currentStreak).toBe(2);
+    });
+
+    it("stays alive when yesterday was missed and today isn't done yet", () => {
+      const result = calculateWorkoutConsistency(
+        [session("a", "2026-09-01"), session("b", "2026-09-02")],
+        schedule,
+        new Date("2026-09-04T08:00:00"),
+      );
+      expect(result.currentStreak).toBe(2);
+    });
+
+    it("is broken when the last two days before today were both missed", () => {
+      const result = calculateWorkoutConsistency(
+        [session("a", "2026-09-01"), session("b", "2026-09-02")],
+        schedule,
+        new Date("2026-09-05T08:00:00"),
+      );
+      expect(result.currentStreak).toBe(0);
+    });
+
+    it("treats a skipped workout as a miss", () => {
+      const result = calculateWorkoutConsistency(
+        [
+          session("a", "2026-09-01"),
+          session("skip1", "2026-09-02", { completed: false, skipped: true }),
+          session("skip2", "2026-09-03", { completed: false, skipped: true }),
+          session("b", "2026-09-04"),
+        ],
+        schedule,
+        new Date("2026-09-04T18:00:00"),
+      );
+      expect(result.currentStreak).toBe(1);
+    });
   });
 
   it("ignores incomplete, duplicate, unscheduled, and inactive-program sessions for adherence", () => {

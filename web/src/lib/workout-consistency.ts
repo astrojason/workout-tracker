@@ -52,13 +52,20 @@ export function calculateWorkoutConsistency(
   const completedSessions = sessions.filter((session) => session.completed);
   const completedDates = new Set(completedSessions.map((session) => dateKey(sessionDate(session.date))));
 
-  const today = startOfLocalDay(now);
-  const yesterday = new Date(today);
-  yesterday.setDate(yesterday.getDate() - 1);
-  const cursor = completedDates.has(dateKey(today)) ? today : yesterday;
+  // "Don't miss twice": a day with a completed workout adds one; a single empty (or
+  // skipped) day neither adds nor breaks; two empty days in a row end the streak.
+  // Today is still in progress, so an undone today isn't counted as a miss.
+  const cursor = startOfLocalDay(now);
+  if (!completedDates.has(dateKey(cursor))) cursor.setDate(cursor.getDate() - 1);
   let currentStreak = 0;
-  while (completedDates.has(dateKey(cursor))) {
-    currentStreak += 1;
+  let consecutiveMisses = 0;
+  while (consecutiveMisses < 2) {
+    if (completedDates.has(dateKey(cursor))) {
+      currentStreak += 1;
+      consecutiveMisses = 0;
+    } else {
+      consecutiveMisses += 1;
+    }
     cursor.setDate(cursor.getDate() - 1);
   }
 
