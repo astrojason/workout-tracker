@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import type { Program, Workout, UserSettings } from "@/lib/types";
 import {
   getPrograms, getSettings, updateSettings,
-  getWorkoutsForProgram,
+  getWorkoutsForProgram, getAllWorkoutsForProgram, deleteWorkout,
   getCompletedDays, getSkippedDays, saveSkippedSession, saveProgram, saveWorkout, setProgramWeights,
   deleteProgramDoc, deleteAllWorkoutsForProgram, setProgramArchived,
   renameProgram as renameProgramDoc, migrateProgramIds, saveBodyMeasurement,
@@ -16,6 +16,7 @@ import { resolveExerciseDefinitions, type ExerciseMatchRequest, type ExerciseMat
 // Asked once per spreadsheet exercise that isn't in the library (see resolveExerciseDefinitions).
 export type UnmatchedExerciseHandler = (request: ExerciseMatchRequest) => Promise<ExerciseMatchDecision>;
 import { DAY_ORDER } from "@/lib/types";
+import { variantsForDay, planVariantCopy } from "@/lib/workout-variants";
 
 export function usePrograms(userId: string | null) {
   const [programs, setPrograms] = useState<Program[]>([]);
@@ -116,6 +117,11 @@ export function usePrograms(userId: string | null) {
     const key = `${programId}_${week}`;
     const workouts = workoutsCache[key] || [];
     return workouts.find((w) => w.dayOfWeek === day) || null;
+  }, [workoutsCache, settings]);
+
+  const getVariantsForDay = useCallback((programId: string, day: string): Workout[] => {
+    const week = settings.currentWeeks[programId] || 1;
+    return variantsForDay(workoutsCache[`${programId}_${week}`] || [], day);
   }, [workoutsCache, settings]);
 
   const getTodaysWorkout = useCallback((programId: string): Workout | null => {
@@ -292,6 +298,38 @@ export function usePrograms(userId: string | null) {
     setWorkoutsCache((prev) => ({ ...prev, [`${workout.programId}_${workout.week}`]: workouts }));
   }, [userId]);
 
+  // Variants of a program day apply to every week, so each of these touches all of the
+  // program's weeks, then refreshes the cached current week.
+  const refreshCurrentWeek = async (programId: string) => {
+    const week = settings.currentWeeks[programId] || 1;
+    const wks = await getWorkoutsForProgram(userId!, programId, week);
+    setWorkoutsCache((prev) => ({ ...prev, [`${programId}_${week}`]: wks }));
+  };
+
+  // Adds a variant to a day as a copy of `source` (undefined = the day's unnamed workout).
+  const addVariant = useCallback(async (programId: string, day: string, source: string | undefined, name: string) => {
+    if (!userId) return;
+    const all = await getAllWorkoutsForProgram(userId, programId);
+    for (const copy of planVariantCopy(all, day, source, name)) await saveWorkout(userId, copy);
+    await refreshCurrentWeek(programId);
+  }, [userId, settings]);
+
+  // Renames by writing the copies first and removing the old docs only once they exist.
+  const renameVariant = useCallback(async (programId: string, day: string, from: string | undefined, to: string) => {
+    if (!userId) return;
+    const all = await getAllWorkoutsForProgram(userId, programId);
+    for (const copy of planVariantCopy(all, day, from, to)) await saveWorkout(userId, copy);
+    for (const old of all.filter((w) => w.dayOfWeek === day && w.variant === from)) await deleteWorkout(userId, old);
+    await refreshCurrentWeek(programId);
+  }, [userId, settings]);
+
+  const deleteVariant = useCallback(async (programId: string, day: string, variant: string | undefined) => {
+    if (!userId) return;
+    const all = await getAllWorkoutsForProgram(userId, programId);
+    for (const old of all.filter((w) => w.dayOfWeek === day && w.variant === variant)) await deleteWorkout(userId, old);
+    await refreshCurrentWeek(programId);
+  }, [userId, settings]);
+
   const loadWorkoutsForWeek = useCallback(async (programId: string, week: number): Promise<Workout[]> => {
     if (!userId) return [];
     return getWorkoutsForProgram(userId, programId, week);
@@ -363,6 +401,7 @@ export function usePrograms(userId: string | null) {
     setCurrentWeek,
     getTodaysWorkout,
     getWorkoutsForDay,
+    getVariantsForDay,
     getAvailableDays,
     getCompletedDaysForProgram,
     getSkippedDaysForProgram,
@@ -374,6 +413,9 @@ export function usePrograms(userId: string | null) {
     deleteProgram,
     renameProgram,
     updateWorkout,
+    addVariant,
+    renameVariant,
+    deleteVariant,
     refreshPrograms,
     loadWorkoutsForWeek,
     updateUserSettings,

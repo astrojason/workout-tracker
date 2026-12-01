@@ -1,5 +1,6 @@
 "use client";
 
+import { variantLabel } from "@/lib/workout-variants";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { usePrograms } from "@/hooks/usePrograms";
@@ -38,7 +39,7 @@ export default function HomePage() {
   const { user, loading: authLoading, signInWithGoogle } = useAuth();
   const {
     activePrograms, loading, getTodaysWorkout, getAvailableDays, markDaySkipped,
-    currentWeek, getWorkoutsForDay, updateWorkout, refreshPrograms, settings,
+    currentWeek, getWorkoutsForDay, getVariantsForDay, updateWorkout, refreshPrograms, settings,
   } = usePrograms(user?.uid ?? null);
   const workout = useWorkout(user?.uid ?? null);
   const { config: equipmentConfig } = useEquipmentConfig(user?.uid ?? null);
@@ -180,7 +181,7 @@ export default function HomePage() {
         <div className="text-center">
           <h1 className="text-2xl font-bold mb-1">Workout Paused</h1>
           <p className="text-gray-400">
-            {workout.pausedSession.workout.programName} &middot; {workout.pausedSession.workout.dayOfWeek}
+            {workout.pausedSession.workout.programName} &middot; {variantLabel(workout.pausedSession.workout)}
           </p>
         </div>
         <div className="flex gap-3">
@@ -332,7 +333,7 @@ export default function HomePage() {
         <div className="min-w-0">
           <p className="font-semibold text-indigo-200">Workout paused</p>
           <p className="text-sm text-indigo-400 truncate">
-            {workout.pausedSession.workout.programName} &middot; {workout.pausedSession.workout.dayOfWeek}
+            {workout.pausedSession.workout.programName} &middot; {variantLabel(workout.pausedSession.workout)}
           </p>
         </div>
         <div className="flex gap-2 shrink-0">
@@ -400,6 +401,7 @@ export default function HomePage() {
                 }
                 return startProgramWorkout(w);
               }}
+              variantsForDay={(day) => getVariantsForDay(program.id, day)}
               onSelectDay={(day) => {
                 const w = getWorkoutsForDay(program.id, day);
                 if (!w) return false;

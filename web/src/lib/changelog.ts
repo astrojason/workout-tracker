@@ -7,6 +7,16 @@ export type ChangelogEntry = {
 // Newest first. Add an entry here whenever package.json's version is bumped.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.55.0',
+    date: '2026-12-01',
+    changes: [
+      'A program day can have several workouts, such as Gym and Home Gym. When a day has two or more, Start asks which one to do; a day with one starts straight away, as before. Progression is shared, so a lift done at home updates the same weight the gym uses.',
+      'Add, name, rename and delete a day\'s workouts in the program editor (+ Variant). They apply to every week; deleting asks first.',
+      'Spreadsheet import: name a sheet "Monday - Home Gym", or add a Variant column, to make a variant of that day.',
+      'The workout name shows in the session header, history and the week export.',
+    ],
+  },
+  {
     version: '1.54.0',
     date: '2026-11-28',
     changes: [

@@ -191,10 +191,13 @@ export function parseXLSX(
   if (!isWeeklyCycleWorkbook(workbook)) return parseGeneralProgram(workbook, programName);
 
   let maxWeek = 0;
-  const workoutMap = new Map<string, { week: number; day: string; exercises: ParsedExercise[] }>();
+  const workoutMap = new Map<string, { week: number; day: string; variant?: string; exercises: ParsedExercise[] }>();
 
   for (const sheetName of workbook.SheetNames) {
-    if (!DAY_OF_WEEK_NAMES.includes(sheetName)) continue;
+    // "Monday" or "Monday - Home Gym": the suffix names a variant of that day.
+    const [sheetDay, ...suffix] = sheetName.split(/\s+-\s+/);
+    if (!DAY_OF_WEEK_NAMES.includes(sheetDay)) continue;
+    const sheetVariant = suffix.join(" - ").trim();
 
     const sheet = workbook.Sheets[sheetName];
     // raw: true preserves booleans as booleans, numbers as numbers
@@ -210,7 +213,7 @@ export function parseXLSX(
 
       let parsed: ParsedRow;
       try {
-        parsed = parseRow(row, i + 2, sheetName); // +2: 1-indexed, row 1 is header
+        parsed = parseRow(row, i + 2, sheetDay); // +2: 1-indexed, row 1 is header
       } catch (err) {
         throw new Error(`Sheet '${sheetName}': ${(err as Error).message}`);
       }
@@ -218,12 +221,13 @@ export function parseXLSX(
       const { week, day, exercise } = parsed;
       if (week > maxWeek) maxWeek = week;
 
-      const key = `${programName}_${week}_${day}`;
+      const variant = parseString(row["Variant"]) || sheetVariant || undefined;
+      const key = `${programName}_${week}_${day}${variant ? `__${variant}` : ""}`;
       const wk = workoutMap.get(key);
       if (wk) {
         wk.exercises.push(exercise);
       } else {
-        workoutMap.set(key, { week, day, exercises: [exercise] });
+        workoutMap.set(key, { week, day, variant, exercises: [exercise] });
       }
     }
   }
@@ -255,6 +259,7 @@ export function parseXLSX(
       programName,
       week: data.week,
       dayOfWeek: data.day,
+      ...(data.variant ? { variant: data.variant } : {}),
       exercises: data.exercises,
       isChecklist: data.day === "Daily",
     });

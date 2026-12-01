@@ -1,5 +1,6 @@
 "use client";
 
+import { variantLabel } from "@/lib/workout-variants";
 import type { ReactNode } from "react";
 import type { ActiveSession, CompletedSet } from "@/lib/types";
 import { cleanWeight, formatDuration, formatTimeValue, isSkippedSet, setLoadLabel } from "@/lib/types";
@@ -69,7 +70,7 @@ export function WorkoutComplete({ session, onDone, isSaving, saveError, onRetryS
           <div className="text-6xl mb-4">&#x2705;</div>
           <h1 className="text-3xl font-bold mb-2">Workout Complete!</h1>
           <p className="text-gray-400">
-            {session.workout.programName} - {session.workout.dayOfWeek}
+            {session.workout.programName} - {variantLabel(session.workout)}
           </p>
         </div>
 

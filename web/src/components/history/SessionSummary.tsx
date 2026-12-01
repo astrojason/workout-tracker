@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { variantLabel } from "@/lib/workout-variants";
 import { Timestamp } from "firebase/firestore";
 import type { WorkoutSessionDoc } from "@/lib/types";
 import { formatDuration } from "@/lib/types";
@@ -15,7 +16,7 @@ export function SessionSummary({ session, className = "" }: { session: WorkoutSe
       <div>
         <div className="font-semibold">{session.programName}</div>
         <div className="text-sm text-gray-400">
-          {session.dayOfWeek} &middot; Week {session.week}
+          {variantLabel(session)} &middot; Week {session.week}
         </div>
       </div>
       <div className="flex items-center">

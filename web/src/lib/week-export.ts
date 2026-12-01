@@ -1,4 +1,5 @@
 import type { ResolvedWorkout, WorkoutSessionDoc, CompletedSet } from "./types";
+import { variantLabel } from "@/lib/workout-variants";
 import { groupSetsByOccurrence } from "./set-groups";
 import { DAY_ORDER, repTargetDisplay, formatRestTime, exerciseWeightDisplay, cleanWeight, formatTimeValue, formatDuration } from "./types";
 
@@ -10,7 +11,7 @@ export function formatWeekAsText(programName: string, week: number, workouts: Re
   const lines: string[] = [`${programName} — Week ${week}`, ""];
 
   for (const workout of sorted) {
-    lines.push(workout.dayOfWeek.toUpperCase());
+    lines.push(variantLabel(workout).toUpperCase());
     const exercises = [...workout.exercises].sort((a, b) => a.order - b.order);
     for (const [i, exercise] of exercises.entries()) {
       const reps = repTargetDisplay(exercise.repMin, exercise.repMax, exercise);

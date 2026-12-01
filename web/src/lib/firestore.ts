@@ -3,6 +3,7 @@ import {
   query, where, orderBy, limit, Timestamp, deleteDoc, onSnapshot, writeBatch, runTransaction, arrayUnion,
   type CollectionReference, type DocumentReference,
 } from "firebase/firestore";
+import { workoutDocId } from "./workout-variants";
 import { db } from "./firebase";
 import {
   LAST_PERFORMANCE_VERSION, applySessionToLastPerformance, buildLastPerformance,
@@ -303,10 +304,6 @@ export async function migrateToExerciseLibrary(userId: string): Promise<void> {
 
 // ── Workouts (exercise definitions by program/week/day) ──
 
-function workoutDocId(programId: string, week: number, day: string): string {
-  return `${programId}_${week}_${day}`;
-}
-
 async function getWorkout(
   userId: string, programId: string, week: number, day: string
 ): Promise<Workout | null> {
@@ -336,13 +333,18 @@ export async function getAllWorkoutsForProgram(
   return snap.docs.map((d) => ({ id: d.id, ...d.data() } as Workout));
 }
 
+export async function deleteWorkout(userId: string, workout: Workout) {
+  await deleteDoc(doc(workoutsCol(userId), workoutDocId(workout.programId, workout.week, workout.dayOfWeek, workout.variant)));
+}
+
 export async function saveWorkout(userId: string, workout: Workout) {
-  const id = workoutDocId(workout.programId, workout.week, workout.dayOfWeek);
+  const id = workoutDocId(workout.programId, workout.week, workout.dayOfWeek, workout.variant);
   await setDoc(doc(workoutsCol(userId), id), {
     programId: workout.programId,
     programName: workout.programName,
     week: workout.week,
     dayOfWeek: workout.dayOfWeek,
+    ...(workout.variant && { variant: workout.variant }),
     exercises: workout.exercises,
     ...(workout.isChecklist !== undefined && { isChecklist: workout.isChecklist }),
   });

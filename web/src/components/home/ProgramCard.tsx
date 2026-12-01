@@ -35,14 +35,18 @@ interface ProgramCardProps {
   // silence in history. Optional so callers that don't support it (e.g. tests
   // pinned to the old prop set) still render.
   onSkipDay?: (day: string) => void;
+  // Every workout (variant) scheduled for a day. When a day has two or more, starting it
+  // asks which one to do. Absent = each day has just the one workout.
+  variantsForDay?: (day: string) => Workout[];
 }
 
 export function ProgramCard({
   program, week, todaysWorkout, availableDays, completedDays, skippedDays,
-  onStartWorkout, onSelectDay, onSkipDay,
+  onStartWorkout, onSelectDay, onSkipDay, variantsForDay,
 }: ProgramCardProps) {
   const [showDays, setShowDays] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
+  const [choosing, setChoosing] = useState<Workout[] | null>(null);
   const weekDates = getThisWeekDates();
   const todayISO = new Date().toLocaleDateString("en-CA");
   const isCompleted = todaysWorkout ? completedDays.has(todayISO) : false;
@@ -54,8 +58,13 @@ export function ProgramCard({
   // call to the next tick forces a commit in between, so the button visibly
   // reacts to the click (and can't be double-fired) even though the whole
   // operation is normally instant.
-  function handleStart(workout: Workout) {
+  function handleStart(workout: Workout, chosen = false) {
     if (isStarting) return;
+    const variants = chosen ? [] : (variantsForDay?.(workout.dayOfWeek) ?? []);
+    if (variants.length > 1) {
+      setChoosing(variants);
+      return;
+    }
     setIsStarting(true);
     setTimeout(async () => {
       const started = await onStartWorkout(workout);
@@ -65,12 +74,22 @@ export function ProgramCard({
 
   function handleSelectDay(day: string) {
     if (isStarting) return;
-    setIsStarting(true);
     setShowDays(false);
+    const variants = variantsForDay?.(day) ?? [];
+    if (variants.length > 1) {
+      setChoosing(variants);
+      return;
+    }
+    setIsStarting(true);
     setTimeout(async () => {
       const started = await onSelectDay(day);
       if (!started) setIsStarting(false);
     }, 0);
+  }
+
+  function handleChoose(workout: Workout) {
+    setChoosing(null);
+    handleStart({ ...workout, dayOfWeek: workout.dayOfWeek }, true);
   }
 
   return (
@@ -141,6 +160,25 @@ export function ProgramCard({
         >
           Mark today as skipped
         </button>
+      )}
+
+      {choosing && (
+        <div role="dialog" aria-label={`Choose a ${choosing[0].dayOfWeek} workout`} className="mt-3 rounded-xl border border-gray-700 bg-gray-950 p-3">
+          <div className="text-sm text-gray-400 mb-2">Which {choosing[0].dayOfWeek} workout?</div>
+          <div className="space-y-1">
+            {choosing.map((v) => (
+              <button
+                key={v.id}
+                onClick={() => handleChoose(v)}
+                className="w-full text-left px-3 py-3 rounded-lg bg-indigo-600 hover:bg-indigo-500 font-semibold flex justify-between"
+              >
+                <span>{v.variant ?? v.dayOfWeek}</span>
+                <span className="text-sm opacity-80">{v.exercises.length} exercises</span>
+              </button>
+            ))}
+          </div>
+          <button onClick={() => setChoosing(null)} className="mt-2 text-sm text-gray-400 hover:text-gray-300">Cancel</button>
+        </div>
       )}
 
       {/* Different Day */}

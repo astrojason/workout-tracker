@@ -11,7 +11,9 @@ import { ExerciseEditor, type ExerciseEditorResult } from "@/components/programs
 import { createExerciseDefinition, updateProgramExerciseWeight } from "@/lib/firestore";
 import type { Exercise, Workout } from "@/lib/types";
 import { scopeDefinitions, DAY_ORDER, isChecklistWorkout, resolveWorkout } from "@/lib/types";
+import { VariantControls } from "@/components/programs/VariantControls";
 import { ProgramDayExercises } from "@/components/programs/ProgramDayExercises";
+import { variantLabel } from "@/lib/workout-variants";
 import { formatWeekAsText } from "@/lib/week-export";
 import Link from "next/link";
 import { ConfirmDeleteModal } from "@/components/ui/ConfirmDeleteModal";
@@ -21,7 +23,7 @@ export default function ProgramDetailPage({ params }: { params: Promise<{ id: st
   const { id: programId } = use(params);
   const { user } = useAuth();
   const { sessions } = useHistory(user?.uid ?? null); // evidence for the equipment-photo weight suggestion
-  const { programs, loading: programsLoading, loadWorkoutsForWeek, updateWorkout, refreshPrograms } = usePrograms(user?.uid ?? null);
+  const { programs, loading: programsLoading, loadWorkoutsForWeek, updateWorkout, addVariant, renameVariant, deleteVariant, refreshPrograms } = usePrograms(user?.uid ?? null);
   const { config: equipmentConfig } = useEquipmentConfig(user?.uid ?? null);
   const { definitions: libraryDefinitions, machines, loading: definitionsLoading, reload: reloadDefinitions } = useExerciseDefinitions(user?.uid ?? null);
   const { showError } = useError();
@@ -84,8 +86,13 @@ export default function ProgramDetailPage({ params }: { params: Promise<{ id: st
 
   // Sort workouts by DAY_ORDER
   const sortedWorkouts = [...workouts].sort(
-    (a, b) => DAY_ORDER.indexOf(a.dayOfWeek) - DAY_ORDER.indexOf(b.dayOfWeek)
+    (a, b) => DAY_ORDER.indexOf(a.dayOfWeek) - DAY_ORDER.indexOf(b.dayOfWeek) || (a.variant ?? "").localeCompare(b.variant ?? "")
   );
+
+  // Variant changes touch every week, so re-read the week on screen afterwards.
+  async function afterVariantChange() {
+    setWorkouts(await loadWorkoutsForWeek(programId, selectedWeek));
+  }
 
   async function handleSaveExercise(result: ExerciseEditorResult) {
     if (!editingExercise || !user) return;
@@ -215,7 +222,7 @@ export default function ProgramDetailPage({ params }: { params: Promise<{ id: st
         <div key={workout.id} className="mb-6 lg:mb-0">
           {/* Day Header */}
           <div className="flex items-center justify-between mb-3">
-            <h2 className="text-lg font-bold text-gray-300">{workout.dayOfWeek}</h2>
+            <h2 className="text-lg font-bold text-gray-300">{variantLabel(workout)}</h2>
             <button
               onClick={async () => {
                 const updatedWorkout = { ...workout, isChecklist: !isChecklistWorkout(workout) };
@@ -233,6 +240,16 @@ export default function ProgramDetailPage({ params }: { params: Promise<{ id: st
               </svg>
               Checklist
             </button>
+          </div>
+
+          <div className="mb-2">
+            <VariantControls
+              workout={workout}
+              siblings={sortedWorkouts.filter((w) => w.dayOfWeek === workout.dayOfWeek)}
+              onAdd={async (name) => { await addVariant(programId, workout.dayOfWeek, workout.variant, name); await afterVariantChange(); }}
+              onRename={async (name) => { await renameVariant(programId, workout.dayOfWeek, workout.variant, name); await afterVariantChange(); }}
+              onDelete={async () => { await deleteVariant(programId, workout.dayOfWeek, workout.variant); await afterVariantChange(); }}
+            />
           </div>
 
           <ProgramDayExercises

@@ -1,5 +1,6 @@
 "use client";
 
+import { variantLabel } from "@/lib/workout-variants";
 import { useState, useEffect } from "react";
 import type { ActiveSession, ResolvedExercise, UserEquipmentConfig } from "@/lib/types";
 import { isTimeBased, formatTimeValue } from "@/lib/types";
@@ -311,7 +312,7 @@ export function ActiveWorkout({
           <div className="min-w-0">
             <div className="font-bold leading-tight truncate">{session.workout.programName}</div>
             <div className="text-xs text-gray-400 truncate">
-              {session.workout.dayOfWeek} &middot; <span>Exercise {session.currentExerciseIndex + 1} of {session.workout.exercises.length}</span>
+              {variantLabel(session.workout)} &middot; <span>Exercise {session.currentExerciseIndex + 1} of {session.workout.exercises.length}</span>
             </div>
           </div>
         </div>

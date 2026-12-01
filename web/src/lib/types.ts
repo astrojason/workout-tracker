@@ -132,6 +132,7 @@ export interface Workout {
   programName: string; // denormalized display copy, kept in sync on program rename
   week: number;
   dayOfWeek: string;
+  variant?: string; // e.g. "Gym" / "Home Gym"; absent = the day's only workout
   exercises: Exercise[];
   isChecklist?: boolean;
 }
@@ -262,6 +263,7 @@ export interface WorkoutSessionDoc {
   programName: string; // denormalized display copy, kept in sync on program rename
   week: number;
   dayOfWeek: string;
+  variant?: string; // which variant of the day was done
   date: Timestamp | Date;
   completed: boolean;
   durationSeconds: number;

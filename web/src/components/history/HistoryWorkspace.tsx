@@ -1,5 +1,6 @@
 "use client";
 
+import { variantLabel } from "@/lib/workout-variants";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import type { CompletedSet, ExerciseDefinition, PRResult, WorkoutSessionDoc } from "@/lib/types";
@@ -101,7 +102,7 @@ export function HistoryWorkspace({ sessions, definitions, onSave, onDelete, onAd
                       onClick={() => select(s.id)}
                       className={`w-full text-left grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5 px-4 py-2.5 transition ${current ? "bg-indigo-950/70" : "hover:bg-gray-800/60"}`}
                     >
-                      <span className="font-semibold truncate">{s.programName} · {s.dayOfWeek}</span>
+                      <span className="font-semibold truncate">{s.programName} · {variantLabel(s)}</span>
                       <span className="text-sm text-right tabular-nums">{vol > 0 ? `${fmt(vol)} lb` : "—"}</span>
                       <span className="text-xs text-gray-400">
                         {sessionDate(s.date).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })} · W{s.week}
@@ -233,7 +234,7 @@ function SessionEditor({ session, definitions, onDirtyChange, onSave, onDelete, 
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1.5">
           <p className="text-sm text-gray-400">{session.programName}</p>
-          <h2 className="text-2xl font-bold">{session.dayOfWeek} · Week {session.week}</h2>
+          <h2 className="text-2xl font-bold">{variantLabel(session)} · Week {session.week}</h2>
           <div className="flex flex-wrap items-center gap-3 text-sm text-gray-400">
             <span>{date.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</span>
             {!session.skipped && (

@@ -54,6 +54,7 @@ export interface ParsedWorkout {
   programName: string;
   week: number;
   dayOfWeek: string;
+  variant?: string;
   exercises: ParsedExercise[];
   isChecklist?: boolean;
 }
@@ -194,6 +195,7 @@ export async function resolveExerciseDefinitions(
       programName: pw.programName,
       week: pw.week,
       dayOfWeek: pw.dayOfWeek,
+      ...(pw.variant ? { variant: pw.variant } : {}),
       exercises,
       ...(pw.isChecklist !== undefined ? { isChecklist: pw.isChecklist } : {}),
     });
