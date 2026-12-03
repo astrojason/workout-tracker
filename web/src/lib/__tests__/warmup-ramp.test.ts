@@ -1,6 +1,7 @@
 import { DEFAULT_EQUIPMENT_CONFIG } from "../equipment-calculator";
 import { describe, it, expect } from "vitest";
 import { rampWarmups } from "../warmup-ramp";
+import { DEFAULT_WARMUP_RULES } from "../warmup-rules";
 import type { ResolvedExercise } from "../types";
 
 function ex(overrides: Partial<ResolvedExercise>): ResolvedExercise {
@@ -147,7 +148,7 @@ describe("rampWarmups", () => {
       expect(result[result.length - 1].id).toBe("main");
     });
 
-    it("gives every non-warm-up exercise at least one warm-up set, whatever the equipment", () => {
+    it("gives every non-warm-up exercise except bodyweight ones at least one warm-up set", () => {
       const exercises = [
         ex({ id: "db", definitionId: "db", name: "DB Press", equipmentType: "dumbbell", currentWeight: 50 }),
         ex({ id: "kb", definitionId: "kb", name: "KB Swing", equipmentType: "kettlebell", currentWeight: 35 }),
@@ -161,6 +162,10 @@ describe("rampWarmups", () => {
       const result = rampWarmups(exercises);
       for (const e of exercises) {
         const wu = warmupsBefore(result, e.id);
+        if (e.equipmentType === "bodyweight") {
+          expect(wu, e.name).toEqual([]);
+          continue;
+        }
         expect(wu.length, e.name).toBeGreaterThanOrEqual(1);
         for (const step of wu) {
           expect(step.definitionId).toBe(e.definitionId);
@@ -204,15 +209,36 @@ describe("rampWarmups", () => {
 
     it("does an unloaded or time-based exercise at the same setup with about half the reps/time", () => {
       const result = rampWarmups([
-        ex({ id: "bw", definitionId: "bw", equipmentType: "bodyweight", currentWeight: 0, repMin: 10 }),
-        ex({ id: "plank", definitionId: "plank", equipmentType: "bodyweight", isTimeBased: true, currentWeight: 0, repMin: 60, repMax: { type: "count", value: 60 } }),
+        ex({ id: "bw", definitionId: "bw", equipmentType: "band", currentWeight: 0, repMin: 10 }),
+        ex({ id: "plank", definitionId: "plank", equipmentType: "other", isTimeBased: true, currentWeight: 0, repMin: 60, repMax: { type: "count", value: 60 } }),
       ]);
       expect(warmupsBefore(result, "bw")[0].repMin).toBe(5);
       expect(warmupsBefore(result, "plank")[0].repMin).toBe(30);
     });
 
+    it("gives a bodyweight exercise no warm-up, since it would be the same exercise", () => {
+      const result = rampWarmups([
+        ex({ id: "bw", definitionId: "bw", equipmentType: "bodyweight", currentWeight: 0, repMin: 10 }),
+        ex({ id: "pull", definitionId: "pull", equipmentType: "bodyweight", currentWeight: 25 }),
+        ex({ id: "plank", definitionId: "plank", equipmentType: "bodyweight", isTimeBased: true, currentWeight: 0 }),
+      ]);
+      expect(result.map((e) => e.id)).toEqual(["bw", "pull", "plank"]);
+    });
+
+    it("drops a program's warm-up row that is the same bodyweight exercise", () => {
+      const bw = { definitionId: "bw", equipmentType: "bodyweight" as const, currentWeight: 0, weight: undefined };
+      const result = rampWarmups([sheetWarmup(bw), work(bw)]);
+      expect(result.map((e) => [e.id, e.order])).toEqual([["main", 1]]);
+    });
+
+    it("keeps a program's warm-up row that is lighter than a weighted bodyweight lift", () => {
+      const bw = { definitionId: "bw", equipmentType: "bodyweight" as const };
+      const result = rampWarmups([sheetWarmup({ ...bw, currentWeight: 0 }), work({ ...bw, currentWeight: 25 })]);
+      expect(result.map((e) => e.id)).toEqual(["wu", "main"]);
+    });
+
     it("never makes a warm-up AMRAP or to failure", () => {
-      const result = rampWarmups([ex({ id: "bw", definitionId: "bw", equipmentType: "bodyweight", currentWeight: 0, repMax: { type: "failure" }, lastSetAmrap: true })]);
+      const result = rampWarmups([ex({ id: "bw", definitionId: "bw", equipmentType: "band", currentWeight: 0, repMax: { type: "failure" }, lastSetAmrap: true })]);
       const wu = warmupsBefore(result, "bw")[0];
       expect(wu.repMax.type).toBe("count");
       expect(wu.lastSetAmrap).toBeUndefined();
@@ -242,5 +268,38 @@ describe("rampWarmups", () => {
       const ramp = rampWarmups([work()]).filter((e) => e.phase === "warmup");
       expect(ramp.every((e) => e.restAfter === 60)).toBe(true);
     });
+  });
+});
+
+describe("a muscle that's already warm", () => {
+  const ez = ex({ id: "ez", definitionId: "ez", name: "EZ Bar Curls", equipmentType: "barbell_ez", currentWeight: 52, muscleGroups: ["Biceps"] });
+  const hammer = ex({ id: "hammer", definitionId: "hammer", name: "Hammer Curls", equipmentType: "powerblock", currentWeight: 25, muscleGroups: [" biceps", "Forearms"] });
+  const warmupIds = (list: ResolvedExercise[]) => [...new Set(list.filter((e) => e.phase === "warmup").map((e) => e.definitionId))];
+
+  it("gets no second warm-up from a different lift for the same main muscle", () => {
+    expect(warmupIds(rampWarmups([ez, hammer]))).toEqual(["ez"]);
+    const row = ex({ id: "row", definitionId: "row", muscleGroups: ["Back"] });
+    expect(warmupIds(rampWarmups([ez, row, hammer]))).toEqual(["ez", "row"]);
+  });
+
+  it("still warms up a lift whose main muscle is new, even if a secondary one was worked", () => {
+    const pushdown = ex({ id: "pd", definitionId: "pd", muscleGroups: ["Triceps"] });
+    const bench = ex({ id: "bench", definitionId: "bench", muscleGroups: ["Chest", "Triceps"] });
+    expect(warmupIds(rampWarmups([pushdown, bench]))).toEqual(["pd", "bench"]);
+    expect(warmupIds(rampWarmups([bench, pushdown]))).toEqual(["bench"]);
+  });
+
+  it("drops the program's own warm-up row for that later lift", () => {
+    const row = { ...hammer, id: "hammer-wu", phase: "warmup" as const, currentWeight: 10 };
+    expect(warmupIds(rampWarmups([row, ez, hammer]))).toEqual(["ez"]);
+  });
+
+  it("doesn't count warm-up rows as having warmed the muscle", () => {
+    const circles = ex({ id: "circles", definitionId: "circles", phase: "warmup", currentWeight: 0, muscleGroups: ["Biceps"] });
+    expect(warmupIds(rampWarmups([circles, ez]))).toEqual(["circles", "ez"]);
+  });
+
+  it("warms up again when once-per-workout is off", () => {
+    expect(warmupIds(rampWarmups([ez, hammer], undefined, { ...DEFAULT_WARMUP_RULES, oncePerWorkout: false }))).toEqual(["ez", "hammer"]);
   });
 });

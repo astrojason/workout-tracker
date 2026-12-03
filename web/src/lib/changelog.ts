@@ -7,6 +7,14 @@ export type ChangelogEntry = {
 // Newest first. Add an entry here whenever package.json's version is bumped.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.56.0',
+    date: '2026-12-03',
+    changes: [
+      'No warm-up for an exercise whose main (first-listed) muscle you\'ve already worked, such as hammer curls after EZ bar curls. Turn off "Warm up each lift and muscle once per workout" in Settings → Warm-ups to get them back.',
+      'Fix: bodyweight exercises no longer get a warm-up that is just the same exercise again, including a program\'s own warm-up row for it. A lighter warm-up before a weighted bodyweight lift is kept.',
+    ],
+  },
+  {
     version: '1.55.0',
     date: '2026-12-01',
     changes: [

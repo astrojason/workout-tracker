@@ -103,17 +103,24 @@ Given Bench Press has a warm-up row and a work row, and its current work weight 
 
 **As a user starting a workout where an exercise has no warm-up row:**
 
-- Every exercise outside the warm-up phase gets at least one warm-up set, placed
-  right before it
+- Every exercise outside the warm-up phase, except bodyweight ones and those below, gets at least one
+  warm-up set, placed right before it
+- Bodyweight exercises (timed or weighted included) get no warm-up, since it would be
+  the same exercise. A program's own warm-up row for that exercise is left out too,
+  unless it is lighter than the work set
 - Barbell and PowerBlock lifts get the same ramp as above, built from the work weight
 - Dumbbell, kettlebell and other loaded lifts get one set of `repMin` reps at about
   half the work weight, rounded down to 5 lb (a machine uses its nearest weight
   option at or under half)
-- Bodyweight, band, gripper, assisted and time-based exercises, or ones with no weight
+- Band, gripper, assisted and time-based exercises, or ones with no weight
   set yet, get one set at the same setup with about half the reps or time
 - Auto warm-ups rest 60s between steps and into the work set, are never AMRAP and
   never change a stored weight
 - A lift that already has a warm-up row, or was already warmed up earlier in the same
   workout, gets no extra warm-up
+- With **Warm up each lift and muscle once per workout** on (the default), an exercise whose
+  main (first-listed) muscle group an earlier exercise already worked gets no warm-up, and its
+  program warm-up rows are left out (hammer curls after EZ bar curls). A shared secondary
+  muscle isn't enough, and warm-up rows don't count as having worked a muscle
 - Checking **Skip Warm-Up Sets** on the exercise in the program editor turns this off
   for that exercise (the option isn't shown on warm-up exercises)

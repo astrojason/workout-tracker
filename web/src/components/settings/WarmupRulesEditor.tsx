@@ -5,7 +5,7 @@ import type { ResolvedExercise, UserEquipmentConfig } from "@/lib/types";
 import { cleanWeight } from "@/lib/types";
 import { rampWarmups } from "@/lib/warmup-ramp";
 import {
-  WARMUP_GROUPS, WARMUP_MODE_LABEL, warmupGroup,
+  WARMUP_GROUPS, WARMUP_MODE_LABEL, isBodyweight, warmupGroup,
   type WarmupGroup, type WarmupGroupRule, type WarmupRules,
 } from "@/lib/warmup-rules";
 import { useError } from "@/components/providers/ErrorProvider";
@@ -219,7 +219,7 @@ export function WarmupRulesEditor({ rules, onSave, lifts, equipment }: Props) {
                 </div>
               </div>
               <div className="py-3.5 flex items-center justify-between gap-3">
-                <div><div id="wu-once" className="font-semibold">Warm up a lift once per workout</div><div className="text-sm text-gray-400">A lift that comes back later in the same workout gets no second warm-up.</div></div>
+                <div><div id="wu-once" className="font-semibold">Warm up each lift and muscle once per workout</div><div className="text-sm text-gray-400">No warm-up for a lift that comes back, or whose main (first-listed) muscle you&apos;ve already worked, like hammer curls after EZ bar curls.</div></div>
                 <Switch checked={draft.oncePerWorkout} labelledBy="wu-once" onChange={() => edit((d) => { d.oncePerWorkout = !d.oncePerWorkout; })} />
               </div>
             </div>
@@ -268,7 +268,9 @@ function PreviewRow({ exercise, equipmentText, rules, equipment }: { exercise: R
   const loaded = exercise.currentWeight > 0 && !exercise.isTimeBased;
   const work = loaded ? `${lb(exercise.currentWeight)} × ${exercise.repMin}` : exercise.isTimeBased ? `${exercise.repMin} s` : `${exercise.repMin} reps`;
   const sameWeight = loaded && sets.length > 0 && sets.every((s) => s.currentWeight >= exercise.currentWeight);
+  const bodyweight = isBodyweight(exercise, equipment);
   const note = exercise.warmup === "none" ? "This exercise is set to no warm-up"
+    : bodyweight ? "No warm-up: it would be the same exercise"
     : sets.length === 0 ? "No warm-up"
     : sameWeight && rule.mode !== "fewer" ? "You own nothing lighter: the work weight for fewer reps"
     : null;
@@ -278,7 +280,7 @@ function PreviewRow({ exercise, equipmentText, rules, equipment }: { exercise: R
         <span className="font-semibold">{exercise.name}</span>
         <span className="text-sm text-gray-400 tabular-nums whitespace-nowrap">work {work}</span>
       </div>
-      <div className="text-xs text-gray-500">{equipmentText} · {group.title}: {WARMUP_MODE_LABEL[rule.mode]}</div>
+      <div className="text-xs text-gray-500">{equipmentText}{!bodyweight && ` · ${group.title}: ${WARMUP_MODE_LABEL[rule.mode]}`}</div>
       <div className="flex flex-wrap items-center gap-1.5">
         {sets.map((s) => (
           <span key={s.id} className="inline-flex items-baseline gap-1 rounded-full border border-gray-700 bg-gray-800 px-2.5 py-1 tabular-nums whitespace-nowrap">
@@ -286,7 +288,7 @@ function PreviewRow({ exercise, equipmentText, rules, equipment }: { exercise: R
             <span className="text-xs text-gray-400">× {s.repMin}{exercise.isTimeBased ? " s" : ""}</span>
           </span>
         ))}
-        <span aria-hidden="true" className="text-gray-500">→</span>
+        {sets.length > 0 && <span aria-hidden="true" className="text-gray-500">→</span>}
         <span className="inline-flex items-baseline gap-1 rounded-full border border-indigo-700 bg-indigo-950 px-2.5 py-1 text-indigo-200 tabular-nums">
           <strong>{loaded ? lb(exercise.currentWeight) : "Work"}</strong><span className="text-xs">work</span>
         </span>

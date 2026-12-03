@@ -21,6 +21,11 @@ test.describe("warm-up rules", () => {
     await expect(lift(page, "KB Swing")).not.toContainText(/(^|[^\d.])5 lb×/);
   });
 
+  test("a bodyweight lift gets no warm-up, and says why", async ({ page }) => {
+    await expect(lift(page, "Push-up")).toContainText("No warm-up: it would be the same exercise");
+    await expect(lift(page, "Push-up")).not.toContainText("× 6");
+  });
+
   test("editing a ramp step updates the preview, then saves with progress and success", async ({ page }) => {
     const plates = group(page, "Barbells and plate-loaded");
     await plates.getByRole("button", { name: "Raise step 3 percent" }).click();

@@ -23,7 +23,7 @@ export interface WarmupRules {
   groups: Record<WarmupGroup, WarmupGroupRule>;
   maxPct: number;          // no warm-up set above this share of the work weight
   restSeconds: number;     // rest after each warm-up set
-  oncePerWorkout: boolean; // a lift that comes back later in the workout gets no second warm-up
+  oncePerWorkout: boolean; // no second warm-up for a lift that comes back, or for a muscle already worked
 }
 
 const RAMP: WarmupStep[] = [{ pct: 40, reps: 5 }, { pct: 60, reps: 3 }, { pct: 80, reps: 2 }];
@@ -43,7 +43,7 @@ export const WARMUP_GROUPS: { key: WarmupGroup; title: string; covers: string; m
   { key: "plates", title: "Barbells and plate-loaded", covers: "Olympic, 35 lb and EZ bars, landmine, and your plate-loaded items like a FitArc", modes: ["ramp", "single", "fewer", "none"] },
   { key: "powerblock", title: "PowerBlock", covers: "Adjustable dumbbells, in 2.5 lb steps", modes: ["ramp", "single", "fewer", "none"] },
   { key: "fixed", title: "Fixed weights", covers: "Fixed dumbbells, kettlebells, machine stacks, pulleys, and fixed-weight items like medicine balls", modes: ["ramp", "single", "fewer", "none"] },
-  { key: "unloaded", title: "No load to lighten", covers: "Bodyweight, bands, grippers, pull-up assist, no-weight items, and timed exercises", modes: ["fewer", "none"] },
+  { key: "unloaded", title: "No load to lighten", covers: "Bands, grippers, pull-up assist, no-weight items, and timed exercises (bodyweight exercises never get a warm-up)", modes: ["fewer", "none"] },
 ];
 
 export const WARMUP_MODE_LABEL: Record<WarmupMode, string> = { ramp: "Ramp", single: "One lighter set", fewer: "Fewer reps", none: "None" };
@@ -65,6 +65,13 @@ export function warmupGroup(
 
 const num = (v: unknown, fallback: number, lo: number, hi: number) =>
   typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : fallback;
+
+// A bodyweight lift has no other setup to warm up with: any warm-up would be the same exercise
+// again, so it gets none. (A custom item on the exercise says what it really uses.)
+export const isBodyweight = (
+  e: Pick<ExerciseDefinition, "equipmentType" | "equipmentItemId">,
+  config?: Pick<UserEquipmentConfig, "items">,
+) => e.equipmentType === "bodyweight" && !findItem(config, e.equipmentItemId);
 
 // Saved rules may predate a field (or be absent): fill the gaps from the defaults and keep every
 // number in a sane range, so a bad value can never build a warm-up over the work weight.
