@@ -9,13 +9,14 @@ interface SetCompletionModalProps {
   exercise: ResolvedExercise;
   setNumber: number;
   targetWeight: number;
+  weighted?: boolean; // weighted equipment: the set can't be logged at 0 lbs
   initialReps?: number; // e.g. the seconds an exercise timer actually ran
   onSave: (actualReps: number, actualWeight: number, failed: boolean, rating: "easy" | "normal" | "hard", notes?: string) => void;
   onCancel: () => void;
 }
 
 export function SetCompletionModal({
-  exercise, setNumber, targetWeight, initialReps, onSave, onCancel,
+  exercise, setNumber, targetWeight, weighted = false, initialReps, onSave, onCancel,
 }: SetCompletionModalProps) {
   const defaultReps = initialReps ?? (exercise.repMax.type === "count" ? exercise.repMax.value : exercise.repMin);
   const [reps, setReps] = useState(defaultReps);
@@ -30,6 +31,8 @@ export function SetCompletionModal({
   const increment = timeBased ? 5 : 1;
   const isPowerBlock = exercise.equipmentType === "powerblock";
   const isAssistedPullup = exercise.equipmentType === "assisted_pullup";
+
+  const missing = weighted && weight <= 0;
 
   const ratingOptions: { value: "easy" | "normal" | "hard"; label: string; color: string; activeColor: string }[] = [
     { value: "easy", label: "Easy", color: "text-gray-400", activeColor: "bg-green-600 text-white" },
@@ -71,7 +74,7 @@ export function SetCompletionModal({
         </div>
 
         {/* Weight */}
-        {(targetWeight > 0 || isAssistedPullup) && (
+        {(targetWeight > 0 || isAssistedPullup || weighted) && (
           <div className="mb-5">
             <label htmlFor="modal-weight-input" className="text-sm text-gray-400 block mb-2">
               {isAssistedPullup ? "Bands" : "Weight (lbs)"}
@@ -84,6 +87,7 @@ export function SetCompletionModal({
               step={isPowerBlock ? "any" : isAssistedPullup ? "1" : "2.5"}
               className="w-full bg-gray-800 rounded-xl px-4 py-3 text-xl font-bold text-center border border-gray-700 focus:border-indigo-500 outline-none"
             />
+            {missing && <p role="alert" className="text-sm text-red-400 mt-1.5 text-center">Enter a weight above 0</p>}
             {isPowerBlock && getPowerBlockInstructions(weight).label !== "—" && (
               <div className="text-indigo-400/70 text-xs mt-1.5 text-center">
                 {getPowerBlockInstructions(weight).label}
@@ -158,7 +162,8 @@ export function SetCompletionModal({
           </button>
           <button
             onClick={() => onSave(reps, weight, failed, isAmrap ? "hard" : rating, notes || undefined)}
-            className="flex-1 py-3 rounded-xl bg-green-600 hover:bg-green-500 font-bold transition"
+            disabled={missing}
+            className="flex-1 py-3 rounded-xl bg-green-600 hover:bg-green-500 font-bold transition disabled:opacity-50"
           >
             Save
           </button>

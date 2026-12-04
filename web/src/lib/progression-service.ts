@@ -2,6 +2,7 @@ import type { ResolvedExercise, CompletedSet, UserEquipmentConfig } from "./type
 import { barWeight } from "./types";
 import { calculateBarbell, calculateLandmine, nearestPowerBlock, DEFAULT_EQUIPMENT_CONFIG, KETTLEBELL_WEIGHTS } from "./equipment-calculator";
 import { findItem } from "./equipment-items";
+import { lightestLoad } from "./minimum-load";
 import { equipmentLoads, nextBand, nextLoad, previousLoad, weightIncrement } from "./progression-choices";
 
 // Snaps a computed weight down to the nearest achievable equipment value.
@@ -9,8 +10,13 @@ import { equipmentLoads, nextBand, nextLoad, previousLoad, weightIncrement } fro
 // search downward for an exact plate match). PowerBlock needs the explicit roundDown
 // flag since its default behavior rounds to nearest. Equipment types with no snap
 // function (dumbbell, kettlebell, band, bodyweight, gripper, assisted_pullup) pass through.
+// Never 0 for weighted equipment: below its lightest load, that load is the answer.
 export function roundDownToAchievable(weight: number, exercise: ResolvedExercise, config?: UserEquipmentConfig): number {
-  if (weight <= 0) return 0;
+  const snapped = weight <= 0 ? 0 : snapDown(weight, exercise, config);
+  return snapped > 0 ? snapped : lightestLoad(exercise, config ?? DEFAULT_EQUIPMENT_CONFIG) ?? 0;
+}
+
+function snapDown(weight: number, exercise: ResolvedExercise, config?: UserEquipmentConfig): number {
   const item = findItem(config, exercise.equipmentItemId);
   if (item?.kind === "plate_loaded") {
     const base = item.baseWeight ?? 0;

@@ -9,6 +9,8 @@ import { resolveWorkout } from "@/lib/types";
 import type { ProgressionChange } from "@/lib/types";
 import { computeNextWeight, liveEasyBump } from "@/lib/progression-service";
 import { DEFAULT_WARMUP_RULES, type WarmupRules } from "@/lib/warmup-rules";
+import { DEFAULT_EQUIPMENT_CONFIG } from "@/lib/equipment-calculator";
+import { raiseUnsetWeights } from "@/lib/minimum-load";
 import { rampWarmups } from "@/lib/warmup-ramp";
 import { currentSetView } from "@/lib/inserted-set";
 import { nextSetSummary } from "@/lib/next-set";
@@ -247,7 +249,8 @@ export function useWorkout(userId: string | null) {
       equipmentConfigRef.current = equipmentConfig;
 
       const baseWorkout = resolveWorkout(workout, definitions);
-      const resolvedWorkout = { ...baseWorkout, exercises: rampWarmups(baseWorkout.exercises, equipmentConfig, warmupRules) };
+      const weighted = raiseUnsetWeights(baseWorkout.exercises, equipmentConfig ?? DEFAULT_EQUIPMENT_CONFIG);
+      const resolvedWorkout = { ...baseWorkout, exercises: rampWarmups(weighted, equipmentConfig, warmupRules) };
       const resolvedWeights: Record<string, number> = {};
       for (const exercise of resolvedWorkout.exercises) {
         resolvedWeights[exercise.id] = exercise.currentWeight;

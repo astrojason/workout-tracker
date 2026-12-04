@@ -17,6 +17,7 @@ export const DEFAULT_PLATES: { weight: number; totalOwned: number }[] = [
   { weight: 1, totalOwned: 2 },
   { weight: 0.75, totalOwned: 2 },
   { weight: 0.5, totalOwned: 2 },
+  { weight: 0.25, totalOwned: 0 },
 ];
 
 export const DEFAULT_EQUIPMENT_CONFIG: UserEquipmentConfig = {

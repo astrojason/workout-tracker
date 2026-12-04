@@ -4,12 +4,13 @@ import { variantLabel } from "@/lib/workout-variants";
 import { useState, useEffect } from "react";
 import type { ActiveSession, ResolvedExercise, UserEquipmentConfig } from "@/lib/types";
 import { isTimeBased, formatTimeValue } from "@/lib/types";
-import { getEquipmentDisplay, nearestPowerBlock, stepPowerBlock } from "@/lib/equipment-calculator";
+import { DEFAULT_EQUIPMENT_CONFIG, getEquipmentDisplay, nearestPowerBlock, stepPowerBlock } from "@/lib/equipment-calculator";
 import { ExerciseCard } from "./ExerciseCard";
 import { RestTimer } from "./RestTimer";
 import { SetCompletionModal } from "./SetCompletionModal";
 import { useSound } from "@/hooks/useSound";
 import { currentSetView } from "@/lib/inserted-set";
+import { isWeighted, lightestLoad } from "@/lib/minimum-load";
 
 interface ActiveWorkoutProps {
   session: ActiveSession;
@@ -77,8 +78,9 @@ function SetsEditor({ currentSets, completedSets, onSave, onCancel }: {
 }
 
 // Adds a one-off set at the current position, prefilled from the current set's targets.
-function AddSetDialog({ exercise, weight, initialReps, showWeight, title = "Add a Set Here", hint = "You'll do this set now; the planned set moves to next.", onSave, onCancel }: {
+function AddSetDialog({ exercise, equipmentConfig, weight, initialReps, showWeight, title = "Add a Set Here", hint = "You'll do this set now; the planned set moves to next.", onSave, onCancel }: {
   exercise: ResolvedExercise;
+  equipmentConfig?: UserEquipmentConfig;
   weight: number;
   initialReps?: number;
   showWeight: boolean;
@@ -90,6 +92,7 @@ function AddSetDialog({ exercise, weight, initialReps, showWeight, title = "Add 
   const timed = isTimeBased(exercise);
   const [reps, setReps] = useState(initialReps ?? (exercise.repMax.type === "count" ? exercise.repMax.value : exercise.repMin));
   const [setWeight, setSetWeight] = useState(weight);
+  const missing = showWeight && isWeighted(exercise, equipmentConfig) && setWeight <= 0;
 
   return (
     <div className="fixed inset-0 bg-black/70 z-50 flex items-end sm:items-center justify-center">
@@ -119,11 +122,12 @@ function AddSetDialog({ exercise, weight, initialReps, showWeight, title = "Add 
             />
           </label>
         )}
+        {missing && <p role="alert" className="text-sm text-red-400 mb-4">Enter a weight above 0</p>}
         <div className="flex gap-3">
           <button onClick={onCancel} className="flex-1 py-3 rounded-xl bg-gray-800 hover:bg-gray-700 font-semibold transition">
             Cancel
           </button>
-          <button onClick={() => onSave(reps, showWeight ? setWeight : weight)} className="flex-1 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-bold transition">
+          <button onClick={() => onSave(reps, showWeight ? setWeight : weight)} disabled={missing} className="flex-1 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-bold transition disabled:opacity-50">
             Add Set
           </button>
         </div>
@@ -146,11 +150,15 @@ function WeightEditor({ currentWeight, exercise, equipmentConfig, onSave, onCanc
     isPowerBlock ? nearestPowerBlock(currentWeight, equipmentConfig) : currentWeight
   );
 
+  const weighted = isWeighted(exercise, equipmentConfig);
+  const floor = lightestLoad(exercise, equipmentConfig ?? DEFAULT_EQUIPMENT_CONFIG) ?? 0;
+  const missing = weighted && weight <= 0;
+
   const adjustWeight = (delta: number) => {
     setWeight((prev) => (isPowerBlock
       // The next or previous setting the dumbbells have, however far apart they are.
       ? stepPowerBlock(prev, delta > 0 ? 1 : -1, equipmentConfig)
-      : Math.max(0, prev + delta)));
+      : Math.max(floor, prev + delta)));
   };
 
   return (
@@ -183,11 +191,12 @@ function WeightEditor({ currentWeight, exercise, equipmentConfig, onSave, onCanc
           </button>
         </div>
         <p className="text-xs text-gray-500 text-center mb-6">{isAssisted ? "bands" : "lbs"}</p>
+        {missing && <p role="alert" className="text-sm text-red-400 text-center mb-4">Enter a weight above 0</p>}
         <div className="flex gap-3">
           <button onClick={onCancel} className="flex-1 py-3 rounded-xl bg-gray-800 hover:bg-gray-700 font-semibold transition">
             Cancel
           </button>
-          <button onClick={() => onSave(weight)} className="flex-1 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-bold transition">
+          <button onClick={() => onSave(weight)} disabled={missing} className="flex-1 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-bold transition disabled:opacity-50">
             Save
           </button>
         </div>
@@ -338,7 +347,7 @@ export function ActiveWorkout({
           weight={weight}
           equipmentDisplay={equipDisplay}
           previousPerformance={session.previousPerformances?.[exercise.id]}
-          onEditWeight={weight > 0 || exercise.equipmentType === "assisted_pullup" ? () => setShowWeightEditor(true) : undefined}
+          onEditWeight={weight > 0 || exercise.equipmentType === "assisted_pullup" || isWeighted(exercise, equipmentConfig) ? () => setShowWeightEditor(true) : undefined}
           onEditSets={view.isInserted ? undefined : () => setShowSetsEditor(true)}
           isCustomSet={view.isInserted}
         />
@@ -500,6 +509,7 @@ export function ActiveWorkout({
           exercise={exercise}
           setNumber={session.currentSetNumber}
           targetWeight={weight}
+          weighted={isWeighted(exercise, equipmentConfig)}
           initialReps={timedSeconds ?? undefined}
           onSave={(reps, w, failed, rating, notes) => {
             setShowCompletion(false);
@@ -516,7 +526,8 @@ export function ActiveWorkout({
         <AddSetDialog
           exercise={exercise}
           weight={weight}
-          showWeight={weight > 0 || exercise.equipmentType === "assisted_pullup"}
+          equipmentConfig={equipmentConfig}
+          showWeight={weight > 0 || exercise.equipmentType === "assisted_pullup" || isWeighted(exercise, equipmentConfig)}
           onSave={(reps, w) => { setShowAddSet(false); onInsertSet(reps, w); }}
           onCancel={() => setShowAddSet(false)}
         />
@@ -528,7 +539,8 @@ export function ActiveWorkout({
           exercise={finishedExercise}
           weight={anotherSetWeight}
           initialReps={lastLogged?.actualReps}
-          showWeight={anotherSetWeight > 0 || finishedExercise.equipmentType === "assisted_pullup"}
+          equipmentConfig={equipmentConfig}
+          showWeight={anotherSetWeight > 0 || finishedExercise.equipmentType === "assisted_pullup" || isWeighted(finishedExercise, equipmentConfig)}
           title={`Another Set of ${finishedExercise.name}`}
           hint={`You'll do it before ${exercise.name}. As the last set, it counts toward progression.`}
           onSave={(reps, w) => { setShowAnotherSet(false); onAddAnotherSet(reps, w); }}

@@ -7,6 +7,14 @@ export type ChangelogEntry = {
 // Newest first. Add an entry here whenever package.json's version is bumped.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.56.1',
+    date: '2026-12-03',
+    changes: [
+      'Fix: weighted equipment can no longer be at 0 lb. A lift with no weight yet starts at the empty bar or your lightest weight (the Spud pulley at your lightest plate), progression never drops below it, and the workout won\'t save a weight or a set at 0.',
+      'Equipment now lists a 0.25 lb plate. Set how many you own to use it.',
+    ],
+  },
+  {
     version: '1.56.0',
     date: '2026-12-03',
     changes: [

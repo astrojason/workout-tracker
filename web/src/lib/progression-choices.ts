@@ -29,6 +29,8 @@ function isOneSidedBar(ex: ExerciseEquipment): boolean {
 function plateSetup(ex: ExerciseEquipment, config: UserEquipmentConfig): { base: number; sides: 1 | 2 } | null {
   const item = findItem(config, ex.equipmentItemId);
   if (item) return item.kind === "plate_loaded" ? { base: item.baseWeight ?? 0, sides: item.sides ?? 1 } : null;
+  // The Spud pulley is plates on one pin: nothing to start from but the first plate.
+  if (ex.equipmentType === "pulley") return { base: 0, sides: 1 };
   const bar = barWeight(ex.equipmentType);
   return bar === null ? null : { base: bar, sides: isOneSidedBar(ex) ? 1 : 2 };
 }
@@ -59,7 +61,7 @@ export function nextLoad(ex: ExerciseEquipment, current: number, config: UserEqu
 }
 
 export function previousLoad(ex: ExerciseEquipment, current: number, config: UserEquipmentConfig): number | null {
-  return [...(equipmentLoads(ex, config) ?? [])].reverse().find((l) => l < current - EPS) ?? null;
+  return [...(equipmentLoads(ex, config) ?? [])].reverse().find((l) => l > 0 && l < current - EPS) ?? null;
 }
 
 // The fixed amounts plate-loaded equipment can add in one go: one plate on a one-sided implement,

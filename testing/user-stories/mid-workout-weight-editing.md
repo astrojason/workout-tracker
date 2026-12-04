@@ -63,3 +63,17 @@
 - Closing the editor (save or cancel) does not reset or restart the timer
 - If the timer expires while the editor is open, the normal timer-complete
   behavior fires and the editor should close or become dismissible
+
+---
+
+## Weighted Equipment Is Never At 0 lb
+
+**As a user doing a lift on a bar, dumbbell, bell, machine, pulley or weighted item:**
+
+- A lift with no weight set yet starts at the empty bar or the lightest weight the equipment
+  makes. The Spud pulley starts at my lightest plate (0.25 lb if I own one). A machine with
+  no listed weights has no known lightest, so I set it myself
+- Progression and time away never take a weight below that lightest load
+- The weight editor's minus button stops there, and a weight, set or extra set at 0 can't be
+  saved: I see "Enter a weight above 0"
+- Bodyweight, bands, grippers, pull-up assist and no-weight items are unaffected
