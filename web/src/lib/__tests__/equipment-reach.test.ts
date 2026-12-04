@@ -1,4 +1,3 @@
-import { plateLoads } from "../equipment-items";
 import { describe, expect, it } from "vitest";
 import type { ExerciseDefinition, Program, UserEquipmentConfig } from "../types";
 import { DEFAULT_EQUIPMENT_CONFIG } from "../equipment-calculator";
@@ -51,9 +50,9 @@ describe("reachStats", () => {
     expect(reachStats(loads).biggestGap).toEqual({ from: 80, to: 95, count: 2 }); // and a second 15 lb jump higher up
   });
   // A jump that recurs all through the range is the equipment's normal step, not a gap: plates on a
-  // FitArc alternate 0.25 and 0.5 lb jumps hundreds of times, so "0 → 0.5" was meaningless.
+  // FitArc once alternated 0.25 and 0.5 lb jumps hundreds of times, so "0 → 0.5" was meaningless.
   it("reports no gap when the largest jump is the equipment's regular step", () => {
-    const fitarc = plateLoads(0, 1, DEFAULT_EQUIPMENT_CONFIG);
+    const fitarc = Array.from({ length: 200 }, (_, i) => i * 0.75).flatMap((w) => [w, w + 0.25]); // jumps of 0.25, 0.5, 0.25, …
     expect(reachStats(fitarc)).toMatchObject({ smallestStep: 0.25, largestStep: 0.5, biggestGap: null });
     expect(reachStats([5, 10, 15, 20]).biggestGap).toBeNull(); // even steps
     expect(reachStats([18, 26]).biggestGap).toBeNull();        // a single jump has nothing to stand out from

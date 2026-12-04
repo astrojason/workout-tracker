@@ -138,7 +138,7 @@ test.describe("programs and exercises", () => {
       await exercises(page).getByRole("button", { name: "Edit Back Squat" }).click();
       const rule = panel(page).getByLabel("Progression Rule");
       const ruleOptions = () => rule.locator("optgroup[label='Add weight'] option").allTextContents();
-      expect(await ruleOptions()).toEqual(["Next weight step (as little as 0.5 lb)", "Add 1 lb", "Add 1.5 lb", "Add 2 lb", "Add 5 lb", "Add 10 lb", "Add 20 lb"]);
+      expect(await ruleOptions()).toEqual(["Next weight step (as little as 0.5 lb)", "Add 0.5 lb", "Add 1 lb", "Add 1.5 lb", "Add 2 lb", "Add 5 lb", "Add 10 lb", "Add 20 lb"]);
       await panel(page).getByLabel("Equipment", { exact: true }).selectOption({ label: "FitArc" });
       expect(await ruleOptions()).toContain("Add 0.5 lb");
       // Back Squat's Add 5 lb is still possible on the FitArc (one 5 lb plate), so it stays chosen.

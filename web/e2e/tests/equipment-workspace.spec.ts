@@ -53,6 +53,28 @@ test.describe("equipment workspace", () => {
     await expect(page.getByText(/Last saved: .*5×4/)).toBeVisible();
   });
 
+  test("plate sizes can be added, and removing one asks first", async ({ page }) => {
+    await page.getByLabel("Plate weight (lb)").fill("1.25");
+    await page.getByLabel("How many", { exact: true }).fill("4");
+    await page.getByRole("button", { name: "Add plate size" }).click();
+    await expect(page.getByRole("button", { name: "Increase 1.25 lb plates" })).toBeVisible();
+    await page.getByLabel("Plate weight (lb)").fill("1.25");
+    await page.getByRole("button", { name: "Add plate size" }).click();
+    await expect(page.getByText("You already have a 1.25 lb size.")).toBeVisible();
+
+    await page.getByRole("button", { name: "Remove 35 lb plate size" }).click();
+    await expect(page.getByRole("heading", { name: "Remove 35 lb plates" })).toBeVisible();
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await expect(page.getByRole("button", { name: "Increase 35 lb plates" })).toBeVisible();
+    await page.getByRole("button", { name: "Remove 35 lb plate size" }).click();
+    await page.getByRole("button", { name: "Remove", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Increase 35 lb plates" })).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText("✓ Saved")).toBeVisible();
+    await expect(page.getByText(/Last saved: .*1\.25×4/)).toBeVisible();
+  });
+
   test("discarding asks first and puts the saved equipment back", async ({ page }) => {
     await page.getByRole("button", { name: "Increase 5 lb plates" }).click();
     await page.getByRole("button", { name: "Discard…" }).click();

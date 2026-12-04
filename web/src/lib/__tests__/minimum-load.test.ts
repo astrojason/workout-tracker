@@ -38,7 +38,7 @@ describe("weighted equipment is never at 0 lb", () => {
       ex({ equipmentType: "machine", equipmentItemId: "arc" }),
       ex({ equipmentType: "machine", weightOptions: [20, 40] }),
     ], config);
-    expect(list.map((e) => e.currentWeight)).toEqual([45, 5, 15, 0.5, 20]);
+    expect(list.map((e) => e.currentWeight)).toEqual([45, 5, 15, 0.25, 20]);
   });
 
   it("leaves set weights, unweighted equipment and equipment with no known loads alone", () => {
@@ -50,20 +50,20 @@ describe("weighted equipment is never at 0 lb", () => {
     const withQuarter = { ...config, plates: [{ weight: 5, totalOwned: 2 }, { weight: 0.25, totalOwned: 1 }] };
     const pulley = ex({ equipmentType: "pulley" });
     expect(raiseUnsetWeights([pulley], withQuarter)[0].currentWeight).toBe(0.25);
-    expect(raiseUnsetWeights([pulley], config)[0].currentWeight).toBe(0.5); // no quarter plate owned
+    expect(raiseUnsetWeights([pulley], { ...config, plates: [{ weight: 0.5, totalOwned: 2 }] })[0].currentWeight).toBe(0.5);
     expect(roundDownToAchievable(0, pulley, withQuarter)).toBe(0.25);
   });
 
-  it("lists a 0.25 lb plate, owned by nobody until they add it", () => {
-    expect(DEFAULT_EQUIPMENT_CONFIG.plates.find((p) => p.weight === 0.25)).toEqual({ weight: 0.25, totalOwned: 0 });
+  it("lists two 0.25 lb plates", () => {
+    expect(DEFAULT_EQUIPMENT_CONFIG.plates.find((p) => p.weight === 0.25)).toEqual({ weight: 0.25, totalOwned: 2 });
   });
 
   it("never progresses down to 0", () => {
     const db = ex({ equipmentType: "powerblock", currentWeight: 5 });
     expect(computeNextWeight(db, hard, config).currentWeight).toBe(5);
     expect(computeNextWeight(ex({ equipmentType: "kettlebell", currentWeight: 5 }), hard, config).currentWeight).toBe(15);
-    const arc = ex({ equipmentType: "machine", equipmentItemId: "arc", currentWeight: 0.5, progressionRule: "add_weight" });
-    expect(computeNextWeight(arc, hard, config).currentWeight).toBe(0.5);
+    const arc = ex({ equipmentType: "machine", equipmentItemId: "arc", currentWeight: 0.25, progressionRule: "add_weight" });
+    expect(computeNextWeight(arc, hard, config).currentWeight).toBe(0.25);
     expect(roundDownToAchievable(0, ex({}), config)).toBe(45);
     expect(roundDownToAchievable(0, ex({ equipmentType: "assisted_pullup" }), config)).toBe(0);
   });

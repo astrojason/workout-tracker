@@ -46,7 +46,7 @@ test("the Spud pulley's weight editor stops at the lightest plate", async ({ pag
     await page.getByRole("button", { name: /edit weight/i }).click();
     await page.getByRole("button", { name: "-", exact: true }).click();
     await page.getByRole("button", { name: "-", exact: true }).click();
-    await expect(page.getByLabel("Weight (lbs)")).toHaveValue("0.5"); // the default lightest plate owned
+    await expect(page.getByLabel("Weight (lbs)")).toHaveValue("0.25"); // the default lightest plate
 });
 
 test.describe("a session already at 0", () => {

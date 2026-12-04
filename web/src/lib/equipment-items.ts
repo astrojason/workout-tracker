@@ -1,21 +1,10 @@
 import type { EquipmentItem, EquipmentItemKind, UserEquipmentConfig } from "./types";
-import { calculateBarbell, calculateLandmine } from "./equipment-calculator";
+import { plateSideLoads } from "./equipment-calculator";
 
-const EPS = 0.001;
-
-// Every load a plate-loaded implement can make with the user's plates, using the app's own plate
-// calculation (so a load counts only if a workout would produce it). One-sided implements take all
-// your plates on their one side; two-sided ones take half a side, like a barbell.
+// Every load a plate-loaded implement can make with the user's plates. One-sided implements take
+// all your plates on their one side; two-sided ones take half a side, like a barbell.
 export function plateLoads(base: number, sides: 1 | 2, config: UserEquipmentConfig): number[] {
-  const perSideMax = config.plates.reduce((sum, p) => sum + p.weight * (sides === 2 ? Math.floor(p.totalOwned / 2) : p.totalOwned), 0);
-  const loads: number[] = [];
-  // Every plate is a multiple of 0.25 lb.
-  for (let added = 0; added <= perSideMax + EPS; added += 0.25) {
-    const target = Math.round((base + added * sides) * 100) / 100;
-    const achieved = sides === 2 ? calculateBarbell(target, base, config).achievedWeight : calculateLandmine(target, base, config).achievedWeight;
-    if (Math.abs(achieved - target) < EPS) loads.push(target);
-  }
-  return loads;
+  return plateSideLoads(sides, config).map((side) => Math.round((base + side * sides) * 100) / 100);
 }
 
 export function itemLoads(item: EquipmentItem, config: UserEquipmentConfig): number[] {

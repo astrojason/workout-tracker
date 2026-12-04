@@ -115,11 +115,10 @@ describe("calculateBarbell", () => {
     expect(result.perSide.length).toBeGreaterThan(0);
   });
 
-  it("rounds DOWN to nearest achievable weight when exact match not possible (greedy gap)", () => {
-    // 47.5 on 45lb bar: per side = 1.25
-    // Greedy picks 1lb, leaves 0.25 — no plate exists, so exact fails
+  it("rounds DOWN to nearest achievable weight when exact match not possible (gap)", () => {
+    // 47.1 on 45lb bar: per side = 1.05, which nothing adds up to.
     // Nearest achievable DOWN = 47 lbs (per side = 1.0 = 1x1lb plate)
-    const result = calculateBarbell(47.5, 45);
+    const result = calculateBarbell(47.1, 45);
     expect(result.achievedWeight).toBe(47);
     expect(result.perSide).toEqual([{ plate: 1, count: 1 }]);
   });

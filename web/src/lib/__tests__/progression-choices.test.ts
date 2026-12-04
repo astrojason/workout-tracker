@@ -5,7 +5,7 @@ import { DEFAULT_EQUIPMENT_CONFIG } from "../equipment-calculator";
 import type { CompletedSet, ResolvedExercise, UserEquipmentConfig } from "../types";
 
 // Progression rules that add weight are offered from what the exercise's equipment can make: a
-// one-sided FitArc steps by a single plate (0.5 lb), a barbell by a pair (1 lb).
+// one-sided FitArc steps by a single plate (0.25 lb), a barbell by a pair (0.5 lb).
 
 const config: UserEquipmentConfig = {
   ...DEFAULT_EQUIPMENT_CONFIG,
@@ -39,12 +39,12 @@ describe("weightIncrement", () => {
 describe("progressionOptionGroups", () => {
   it("offers single-plate steps on a one-sided plate-loaded item", () => {
     const groups = progressionOptionGroups(fitarc, config, "none");
-    expect(values(groups, "Add weight")).toEqual(["add_weight", "add_0.5lb", "add_0.75lb", "add_1lb", "add_2.5lb", "add_5lb", "add_10lb"]);
+    expect(values(groups, "Add weight")).toEqual(["add_weight", "add_0.25lb", "add_0.5lb", "add_0.75lb", "add_1lb", "add_2.5lb", "add_5lb", "add_10lb"]);
     expect(labels(groups)).toContain("Add 0.5 lb");
   });
 
   it("offers pairs of plates on a barbell", () => {
-    expect(values(progressionOptionGroups(squat, config, "none"), "Add weight")).toEqual(["add_weight", "add_1lb", "add_1.5lb", "add_2lb", "add_5lb", "add_10lb", "add_20lb"]);
+    expect(values(progressionOptionGroups(squat, config, "none"), "Add weight")).toEqual(["add_weight", "add_0.5lb", "add_1lb", "add_1.5lb", "add_2lb", "add_5lb", "add_10lb", "add_20lb"]);
   });
 
   it("offers only the next weight step for fixed weights", () => {
@@ -66,7 +66,7 @@ describe("progressionOptionGroups", () => {
 
 describe("nextLoad", () => {
   it("finds the next load the equipment can make", () => {
-    expect(nextLoad(fitarc, 20, config)).toBe(20.5);
+    expect(nextLoad(fitarc, 20, config)).toBe(20.25);
     expect(nextLoad(curl, 15, config)).toBe(20);
     expect(nextLoad(plank, 0, config)).toBeNull();
   });
@@ -87,7 +87,7 @@ describe("progression with equipment steps", () => {
   });
 
   it("moves a FitArc exercise to the next load on add_weight", () => {
-    expect(computeNextWeight(exercise("add_weight", fitarc, 20), set("normal"), config).currentWeight).toBe(20.5);
+    expect(computeNextWeight(exercise("add_weight", fitarc, 20), set("normal"), config).currentWeight).toBe(20.25);
   });
 
   it("moves a dumbbell exercise to the next dumbbell on add_weight, and back after three hard", () => {

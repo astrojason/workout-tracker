@@ -284,10 +284,10 @@ describe("computeNextWeight — AMRAP final set (Epley projection)", () => {
 
 describe("computeNextWeight — equipment rounding", () => {
   it("floors to the nearest achievable barbell plate combination", () => {
-    // 50 + 2.5 = 52.5 on 45lb bar → per side = 3.75 → not exact, rounds down to 52 (2.5+1)
-    const exercise = makeExercise({ progressionRule: "add_2.5lb", equipmentType: "barbell_45", currentWeight: 50 });
+    // 50 + 2.6 = 52.6 on 45lb bar → per side = 3.8 → rounds down to 3.75 (2.5+1+0.25)
+    const exercise = makeExercise({ progressionRule: "add_2.6lb", equipmentType: "barbell_45", currentWeight: 50 });
     const result = computeNextWeight(exercise, makeSet({ rating: "normal" }));
-    expect(result.currentWeight).toBe(52);
+    expect(result.currentWeight).toBe(52.5);
   });
 
   it("applies one-sided landmine loading for Meadows Row", () => {

@@ -51,3 +51,15 @@ Given `equipment_detail: "2lb"`:
 - The displayed total weight must always match the configured `total_weight` value
 - The plate/configuration breakdown is informational — it tells me what to load, not a different weight
 - If the breakdown does not sum to the configured total, that is a bug
+
+---
+
+## Plate Sizes
+
+**As a user editing Equipment → Weight Plates:**
+
+- I can set how many of each size I own, add a size (any weight up to 100 lb with at most two
+  decimals, once each), or remove one; removing asks first, and nothing changes until I save
+- The starting set includes two 0.25 lb plates
+- A weight my plates can make is always loaded, even when picking the heaviest plate first
+  would miss it (30 per side from a 25 and three 10s is 10 + 10 + 10)

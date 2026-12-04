@@ -7,11 +7,18 @@ export type ChangelogEntry = {
 // Newest first. Add an entry here whenever package.json's version is bumped.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.57.0',
+    date: '2026-12-03',
+    changes: [
+      'Plate sizes are yours to edit: add any size up to two decimals, or remove one (it asks first), under Equipment → Weight Plates. The default set now includes two 0.25 lb plates; if you had saved your equipment already, add them there.',
+      'Plate loading now finds a combination whenever your plates can make the weight, even when starting with the heaviest plate would miss it.',
+    ],
+  },
+  {
     version: '1.56.1',
     date: '2026-12-03',
     changes: [
       'Fix: weighted equipment can no longer be at 0 lb. A lift with no weight yet starts at the empty bar or your lightest weight (the Spud pulley at your lightest plate), progression never drops below it, and the workout won\'t save a weight or a set at 0.',
-      'Equipment now lists a 0.25 lb plate. Set how many you own to use it.',
     ],
   },
   {

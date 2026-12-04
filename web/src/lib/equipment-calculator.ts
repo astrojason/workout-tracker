@@ -17,7 +17,7 @@ export const DEFAULT_PLATES: { weight: number; totalOwned: number }[] = [
   { weight: 1, totalOwned: 2 },
   { weight: 0.75, totalOwned: 2 },
   { weight: 0.5, totalOwned: 2 },
-  { weight: 0.25, totalOwned: 0 },
+  { weight: 0.25, totalOwned: 2 },
 ];
 
 export const DEFAULT_EQUIPMENT_CONFIG: UserEquipmentConfig = {
@@ -51,32 +51,51 @@ function getEffectivePlates(
   return [...plates].sort((a, b) => b.weight - a.weight);
 }
 
+// Plate maths is done in hundredths of a pound, so any size with up to two decimals adds exactly.
+const cents = (w: number) => Math.round(w * 100);
+
+// reachable[i]: every load (in hundredths, up to `cap`) that plates i onwards can make on one side.
 // loadingSides: 2 for symmetric barbell (plates on both ends), 1 for landmine (one end only).
 // Per-side limit = floor(totalOwned / loadingSides).
-function findPlates(
-  target: number,
-  plates: { weight: number; totalOwned: number }[] = DEFAULT_PLATES,
-  loadingSides: 1 | 2 = 2
-): { plates: { plate: number; count: number }[]; totalPerSide: number } | null {
-  let remaining = target;
-  const result: { plate: number; count: number }[] = [];
-  const epsilon = 0.001;
-
-  for (const plate of plates) {
-    if (remaining < plate.weight - epsilon) continue;
-    const maxPerSide = Math.floor(plate.totalOwned / loadingSides);
-    const maxCount = Math.min(maxPerSide, Math.floor(remaining / plate.weight));
-    if (maxCount > 0) {
-      result.push({ plate: plate.weight, count: maxCount });
-      remaining -= maxCount * plate.weight;
+function reachable(plates: { weight: number; totalOwned: number }[], loadingSides: 1 | 2, cap: number): Set<number>[] {
+  const sums: Set<number>[] = new Array(plates.length + 1);
+  sums[plates.length] = new Set([0]);
+  for (let i = plates.length - 1; i >= 0; i--) {
+    const w = cents(plates[i].weight);
+    const max = w > 0 ? Math.floor(plates[i].totalOwned / loadingSides) : 0;
+    const next = new Set(sums[i + 1]);
+    for (const s of sums[i + 1]) {
+      for (let k = 1; k <= max && s + k * w <= cap; k++) next.add(s + k * w);
     }
+    sums[i] = next;
   }
+  return sums;
+}
 
-  if (Math.abs(remaining) < epsilon) {
-    const total = result.reduce((sum, p) => sum + p.count * p.plate, 0);
-    return { plates: result, totalPerSide: total };
-  }
-  return null;
+// Every load one side can take, ascending, starting at 0.
+export function plateSideLoads(loadingSides: 1 | 2, config?: UserEquipmentConfig): number[] {
+  const all = reachable(getEffectivePlates(config), loadingSides, Number.MAX_SAFE_INTEGER)[0];
+  return [...all].sort((a, b) => a - b).map((c) => c / 100);
+}
+
+// The heaviest one side can be loaded without going over `target`, using as many of the heavier
+// plates as that total allows.
+function loadSide(target: number, plates: { weight: number; totalOwned: number }[], loadingSides: 1 | 2) {
+  const cap = Math.floor(target * 100 + 0.1);
+  const sums = reachable(plates, loadingSides, cap);
+  let remaining = 0;
+  for (const s of sums[0]) if (s > remaining) remaining = s;
+  const totalPerSide = remaining / 100;
+  const used: { plate: number; count: number }[] = [];
+  plates.forEach(({ weight, totalOwned }, i) => {
+    const w = cents(weight);
+    if (w <= 0) return;
+    let count = Math.min(Math.floor(totalOwned / loadingSides), Math.floor(remaining / w));
+    while (count > 0 && !sums[i + 1].has(remaining - count * w)) count--;
+    if (count > 0) used.push({ plate: weight, count });
+    remaining -= count * w;
+  });
+  return { plates: used, totalPerSide };
 }
 
 // Exercises loaded one-sided (like a landmine attachment), even when the
@@ -87,83 +106,21 @@ function isLandmineExercise(exercise: ResolvedExercise): boolean {
 }
 
 export function calculateBarbell(targetWeight: number, bWeight: number, config?: UserEquipmentConfig): PlateConfiguration {
-  const plates = getEffectivePlates(config);
   const perSideNeeded = (targetWeight - bWeight) / 2;
-
   if (perSideNeeded <= 0) {
     return { targetWeight, barWeight: bWeight, achievedWeight: bWeight, perSide: [] };
   }
-
-  // Try exact match
-  const exact = findPlates(perSideNeeded, plates, 2);
-  if (exact) {
-    return {
-      targetWeight,
-      barWeight: bWeight,
-      achievedWeight: bWeight + exact.totalPerSide * 2,
-      perSide: exact.plates,
-    };
-  }
-
-  // Round down: find nearest achievable weight below target
-  const step = 0.25;
-  let tryPerSide = Math.floor((perSideNeeded - 0.001) / step) * step;
-  while (tryPerSide > 0) {
-    const normalized = Math.round(tryPerSide * 1000) / 1000;
-    const found = findPlates(normalized, plates, 2);
-    if (found) {
-      return {
-        targetWeight,
-        barWeight: bWeight,
-        achievedWeight: bWeight + found.totalPerSide * 2,
-        perSide: found.plates,
-      };
-    }
-    tryPerSide -= step;
-  }
-
-  return { targetWeight, barWeight: bWeight, achievedWeight: bWeight, perSide: [] };
+  const side = loadSide(perSideNeeded, getEffectivePlates(config), 2);
+  return { targetWeight, barWeight: bWeight, achievedWeight: bWeight + side.totalPerSide * 2, perSide: side.plates };
 }
 
 export function calculateLandmine(targetWeight: number, bWeight: number, config?: UserEquipmentConfig): PlateConfiguration {
-  const plates = getEffectivePlates(config);
   const oneSideNeeded = targetWeight - bWeight;
-
   if (oneSideNeeded <= 0) {
     return { targetWeight, barWeight: bWeight, achievedWeight: bWeight, perSide: [], isLandmine: true };
   }
-
-  // Try exact match (loadingSides=1: all owned plates available on the single loaded end)
-  const exact = findPlates(oneSideNeeded, plates, 1);
-  if (exact) {
-    return {
-      targetWeight,
-      barWeight: bWeight,
-      achievedWeight: bWeight + exact.totalPerSide,
-      perSide: exact.plates,
-      isLandmine: true,
-    };
-  }
-
-  // Round down: find nearest achievable weight below target
-  const step = 0.25;
-  let tryOneSide = Math.floor((oneSideNeeded - 0.001) / step) * step;
-  while (tryOneSide > 0) {
-    const normalized = Math.round(tryOneSide * 1000) / 1000;
-    const found = findPlates(normalized, plates, 1);
-    if (found) {
-      return {
-        targetWeight,
-        barWeight: bWeight,
-        achievedWeight: bWeight + found.totalPerSide,
-        perSide: found.plates,
-        isLandmine: true,
-      };
-    }
-    tryOneSide -= step;
-  }
-
-  return { targetWeight, barWeight: bWeight, achievedWeight: bWeight, perSide: [], isLandmine: true };
+  const side = loadSide(oneSideNeeded, getEffectivePlates(config), 1);
+  return { targetWeight, barWeight: bWeight, achievedWeight: bWeight + side.totalPerSide, perSide: side.plates, isLandmine: true };
 }
 
 // ── PowerBlock ──
