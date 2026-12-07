@@ -57,6 +57,10 @@ export default function HistoryWorkspaceTestPage() {
     setLastAdded(sets.map((s) => `${s.exerciseName} #${s.exerciseOrder} set ${s.setNumber} ${s.actualWeight}×${s.actualReps}${s.isTimeBased ? " timed" : ""}`).join(", "));
     return [];
   }
+  async function removeExercise(id: string, setIds: string[]) {
+    await new Promise((r) => setTimeout(r, 400));
+    setSessions((ss) => ss.map((s) => (s.id === id ? { ...s, sets: s.sets.filter((x) => !setIds.includes(x.id)) } : s)));
+  }
   async function remove(id: string) {
     await new Promise((r) => setTimeout(r, 400));
     setSessions((ss) => ss.filter((s) => s.id !== id));
@@ -66,7 +70,7 @@ export default function HistoryWorkspaceTestPage() {
     <main className="mx-auto max-w-[1360px] p-8" data-hydrated={hydrated || undefined}>
       <p>Last saved: {lastSaved}</p>
       <p>Last added: {lastAdded}</p>
-      <HistoryWorkspace sessions={sessions} definitions={definitions} onSave={save} onDelete={remove} onAddExercise={addExercise} />
+      <HistoryWorkspace sessions={sessions} definitions={definitions} onSave={save} onDelete={remove} onAddExercise={addExercise} onDeleteExercise={removeExercise} />
     </main>
   );
 }

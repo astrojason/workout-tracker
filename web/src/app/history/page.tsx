@@ -5,7 +5,7 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { useError } from "@/components/providers/ErrorProvider";
 import { useHistory } from "@/hooks/useHistory";
 import { usePrograms } from "@/hooks/usePrograms";
-import { deleteSession, getSessionsForWeek, updateSessionSets } from "@/lib/firestore";
+import { deleteSession, deleteSessionExercise, getSessionsForWeek, updateSessionSets } from "@/lib/firestore";
 import { useIsDesktop } from "@/hooks/useIsDesktop";
 import { useExerciseDefinitions } from "@/hooks/useExerciseDefinitions";
 import { HistoryWorkspace } from "@/components/history/HistoryWorkspace";
@@ -169,6 +169,7 @@ export default function HistoryPage() {
           definitions={definitions}
           onSave={(id, update) => updateSessionSets(user!.uid, id, update)}
           onDelete={(id) => deleteSession(user!.uid, id)}
+          onDeleteExercise={(id, setIds) => deleteSessionExercise(user!.uid, id, setIds)}
           onAddExercise={(id, sets) => addExerciseAfterTheFact(user!.uid, id, sets)}
         />
         {sessions.length >= DESKTOP_SESSION_LIMIT && (

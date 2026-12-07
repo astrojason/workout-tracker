@@ -7,6 +7,20 @@ export type ChangelogEntry = {
 // Newest first. Add an entry here whenever package.json's version is bumped.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.59.0',
+    date: '2026-12-07',
+    changes: [
+      'When you add an exercise to a logged workout, you can rate each set Easy, Normal or Hard.',
+    ],
+  },
+  {
+    version: '1.58.0',
+    date: '2026-12-07',
+    changes: [
+      'Delete one exercise from a logged workout without deleting the workout, from the session page or desktop History. It asks first, and undoes any weight change that exercise made.',
+    ],
+  },
+  {
     version: '1.57.0',
     date: '2026-12-03',
     changes: [

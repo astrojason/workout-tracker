@@ -527,6 +527,38 @@ export async function getSession(
   return { id: snap.id, ...snap.data() } as WorkoutSessionDoc;
 }
 
+async function undoProgression(
+  userId: string, programId: string | undefined, changes: NonNullable<WorkoutSessionDoc["progressionChanges"]>,
+): Promise<void> {
+  if (!programId || changes.length === 0) return;
+  const programRef = doc(programsCol(userId), programId);
+  const program = (await getDoc(programRef)).data() as Partial<Program> | undefined;
+  for (const { definitionId, before, after } of changes) {
+    const current = program?.weights?.[definitionId];
+    if (current?.currentWeight !== after.currentWeight || current?.hardStreak !== after.hardStreak || current?.equipmentDetail !== after.equipmentDetail) continue;
+    await updateDoc(programRef, { [`weights.${definitionId}`]: before });
+  }
+}
+
+// Removes one exercise's sets from a logged session, keeping the session. If no working sets of
+// that exercise remain, its weight change is undone too (same rule as deleting a session).
+export async function deleteSessionExercise(userId: string, sessionId: string, setIds: string[]): Promise<void> {
+  const sessionRef = doc(sessionsCol(userId), sessionId);
+  const session = (await getDoc(sessionRef)).data() as Partial<WorkoutSessionDoc> | undefined;
+  if (!session) throw new Error(`Session ${sessionId} not found`);
+  const ids = new Set(setIds);
+  const all = session.sets ?? [];
+  const sets = all.filter((s) => !ids.has(s.id));
+  const working = (list: CompletedSet[]) => new Set(list.filter((s) => s.phase !== "warmup").map((s) => s.definitionId));
+  const removed = working(all.filter((s) => ids.has(s.id)));
+  const kept = working(sets);
+  const changes = session.progressionChanges ?? [];
+  const undone = changes.filter((c) => removed.has(c.definitionId) && !kept.has(c.definitionId));
+  await undoProgression(userId, session.programId, undone);
+  await updateDoc(sessionRef, { sets, progressionChanges: changes.filter((c) => !undone.includes(c)) });
+  await rebuildLastPerformance(userId);
+}
+
 // Deleting a session also undoes the weight changes it caused, so a mistaken or test
 // session doesn't leave the program's weights bumped. A weight is restored only if it
 // still holds the value this session wrote; if a later session has moved it on, that
@@ -534,16 +566,7 @@ export async function getSession(
 export async function deleteSession(userId: string, sessionId: string): Promise<void> {
   const sessionRef = doc(sessionsCol(userId), sessionId);
   const session = (await getDoc(sessionRef)).data() as Partial<WorkoutSessionDoc> | undefined;
-  const changes = session?.progressionChanges ?? [];
-  if (session?.programId && changes.length > 0) {
-    const programRef = doc(programsCol(userId), session.programId);
-    const program = (await getDoc(programRef)).data() as Partial<Program> | undefined;
-    for (const { definitionId, before, after } of changes) {
-      const current = program?.weights?.[definitionId];
-      if (current?.currentWeight !== after.currentWeight || current?.hardStreak !== after.hardStreak || current?.equipmentDetail !== after.equipmentDetail) continue;
-      await updateDoc(programRef, { [`weights.${definitionId}`]: before });
-    }
-  }
+  await undoProgression(userId, session?.programId, session?.progressionChanges ?? []);
   // If the summary points at this session, rebuild it without the session before deleting, so a
   // failure here leaves the session in place (and the error shown) rather than a stale summary.
   const summary = validLastPerformance(await getDoc(lastPerformanceRef(userId)));

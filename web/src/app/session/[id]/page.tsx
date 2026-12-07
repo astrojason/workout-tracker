@@ -4,15 +4,14 @@ import { use, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useError } from "@/components/providers/ErrorProvider";
-import { getSession, deleteSession } from "@/lib/firestore";
+import { getSession, deleteSession, deleteSessionExercise } from "@/lib/firestore";
 import { formatDuration } from "@/lib/types";
 import type { WorkoutSessionDoc } from "@/lib/types";
-import { groupSetsByOccurrence } from "@/lib/set-groups";
 import { Timestamp } from "firebase/firestore";
 import Link from "next/link";
 import { CoachSection } from "@/components/workout/CoachSection";
 import { useExerciseDefinitions } from "@/hooks/useExerciseDefinitions";
-import { SessionExerciseTable } from "@/components/history/SessionExerciseTable";
+import { SessionExercises } from "@/components/history/SessionExercises";
 import { ConfirmDeleteModal } from "@/components/ui/ConfirmDeleteModal";
 import { AddExerciseForm } from "@/components/history/AddExerciseForm";
 import { addExerciseAfterTheFact } from "@/lib/add-exercise-to-session";
@@ -78,7 +77,6 @@ export default function SessionDetailPage({ params }: { params: Promise<{ id: st
     ? session.date.toDate()
     : new Date(session.date as unknown as string);
 
-  const groups = groupSetsByOccurrence(session.sets ?? []);
   const completedSets = session.sets?.filter((s) => s.completed) ?? [];
   const hasRatings = session.sets?.some((s) => s.rating) ?? false;
 
@@ -122,18 +120,20 @@ export default function SessionDetailPage({ params }: { params: Promise<{ id: st
         </div>
       </div>
 
-      {/* Exercises */}
-      {groups.length === 0 ? (
+      {/* Exercises. Kept mounted when empty so the last delete's toast still shows. */}
+      {(session.sets ?? []).length === 0 && (
         <p className="text-gray-500 text-center py-8">
           {session.skipped ? "Marked as skipped — no sets recorded." : "No sets recorded."}
         </p>
-      ) : (
-        <div className="space-y-4">
-          {groups.map(({ order, name, exerciseName, sets }) => (
-            <SessionExerciseTable key={order} name={name} exerciseName={exerciseName} sets={sets} hasRatings={hasRatings} />
-          ))}
-        </div>
       )}
+      <SessionExercises
+        sets={session.sets ?? []}
+        hasRatings={hasRatings}
+        onDeleteExercise={async (setIds) => {
+          await deleteSessionExercise(user.uid, session.id, setIds);
+          setSession((s) => (s ? { ...s, sets: s.sets.filter((x) => !setIds.includes(x.id)) } : s));
+        }}
+      />
 
       {!session.skipped && (
         <div className="mt-4">

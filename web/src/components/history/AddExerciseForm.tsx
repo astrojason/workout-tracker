@@ -38,7 +38,7 @@ export function AddExerciseForm({ definitions, existingSets, sessionDate, disabl
   const bands = definition?.equipmentType === "assisted_pullup";
   const errors = sets.map((s) => addedSetError(s, timed));
   const canSave = name.trim() !== "" && errors.every((e) => e === null) && !saving;
-  const hasInput = name.trim() !== "" || sets.some((s) => s.weight.trim() !== "" || s.reps.trim() !== "");
+  const hasInput = name.trim() !== "" || sets.some((s) => s.weight.trim() !== "" || s.reps.trim() !== "" || !!s.rating);
 
   function reset() {
     setName("");
@@ -166,9 +166,14 @@ export function AddExerciseForm({ definitions, existingSets, sessionDate, disabl
                     className={`${inputCls} w-16 text-right ${visibleError && !error?.startsWith("Weight") ? "border-red-500" : "border-gray-700"}`} />
                   <span className="text-xs text-gray-400">{timed ? "s" : "reps"}</span>
                 </span>
+                <select aria-label={`Effort, set ${n}`} value={s.rating ?? ""} disabled={saving}
+                  onChange={(e) => edit(i, { rating: e.target.value as AddedSetEntry["rating"] })}
+                  className={`${inputCls} border-gray-700`}>
+                  <option value="">Effort —</option><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option>
+                </select>
                 {sets.length > 1 && (
                   <button type="button" disabled={saving} aria-label={`Remove set ${n}`}
-                    onClick={() => (s.weight.trim() || s.reps.trim() ? setConfirm({ kind: "remove", index: i }) : removeRow(i))}
+                    onClick={() => (s.weight.trim() || s.reps.trim() || s.rating ? setConfirm({ kind: "remove", index: i }) : removeRow(i))}
                     className="p-1.5 rounded-lg text-gray-500 hover:text-red-400 hover:bg-gray-800 disabled:opacity-40">✕</button>
                 )}
               </div>

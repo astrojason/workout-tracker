@@ -78,6 +78,17 @@ test.describe("history workspace", () => {
     await expect(detail(page)).toContainText("Monday · Week 7");
   });
 
+  test("deleting an exercise asks first and keeps the session", async ({ page }) => {
+    await detail(page).getByRole("button", { name: "Delete exercise Back Squat" }).click();
+    await expect(page.getByRole("heading", { name: "Delete exercise" })).toBeVisible();
+    await page.getByRole("button", { name: "Delete", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Deleting..." })).toBeVisible();
+    await expect(page.getByText("Deleted Back Squat")).toBeVisible();
+    await expect(detail(page).getByLabel("Weight, Back Squat set 1")).toHaveCount(0);
+    await expect(detail(page).getByLabel("Weight, Bench Press set 1")).toHaveValue("155");
+    await expect(list(page)).toHaveCount(3);
+  });
+
   test("deleting a session asks first and shows progress", async ({ page }) => {
     await page.getByRole("button", { name: "Delete session…" }).click();
     await expect(page.getByRole("heading", { name: "Delete session" })).toBeVisible();
@@ -113,6 +124,15 @@ test.describe("history workspace: add an exercise after the fact", () => {
     await expect(detail(page).getByLabel("Weight, Face Pull set 2")).toHaveValue("40");
     await expect(detail(page).getByLabel("Reps, Face Pull set 2")).toHaveValue("12");
     await expect(page.getByText(/Last added: Face Pull #3 set 1 40×15, Face Pull #3 set 2 40×12/)).toBeVisible();
+  });
+
+  test("each added set can be rated easy, normal or hard", async ({ page }) => {
+    await detail(page).getByRole("button", { name: "Add exercise" }).click();
+    await form(page).getByLabel("Exercise").fill("Face Pull");
+    await form(page).getByLabel("Reps, set 1").fill("15");
+    await form(page).getByLabel("Effort, set 1").selectOption("hard");
+    await form(page).getByRole("button", { name: "Save exercise" }).click();
+    await expect(detail(page).getByLabel("Rating, Face Pull set 1")).toHaveValue("hard");
   });
 
   test("a timed library exercise is entered in seconds", async ({ page }) => {

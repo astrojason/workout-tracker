@@ -9,7 +9,9 @@ import { useError } from "@/components/providers/ErrorProvider";
 import { ConfirmDeleteModal } from "@/components/ui/ConfirmDeleteModal";
 import { CopySessionButton } from "@/components/history/CopySessionButton";
 import { AddExerciseForm } from "@/components/history/AddExerciseForm";
-import { groupSetsByOccurrence } from "@/lib/set-groups";
+import { groupSetsByOccurrence, type SetGroup } from "@/lib/set-groups";
+import { DeleteExerciseModal } from "@/components/history/DeleteExerciseModal";
+import { useToast } from "@/components/ui/Toast";
 import { formatMeasure, isWorkingSet, sessionDate, sessionVolume } from "@/lib/overview-stats";
 import { applyDrafts, countChanges, draftError, isDraftChanged, toDraft } from "@/lib/session-edit";
 import type { SetDraft } from "@/lib/session-edit";
@@ -23,6 +25,7 @@ export interface HistoryWorkspaceProps {
   onSave: (sessionId: string, update: SessionUpdate) => Promise<void>;
   onDelete: (sessionId: string) => Promise<void>;
   onAddExercise: (sessionId: string, sets: CompletedSet[]) => Promise<PRResult[]>; // a forgotten exercise, after the fact
+  onDeleteExercise: (sessionId: string, setIds: string[]) => Promise<void>;
 }
 
 const fmt = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
@@ -32,7 +35,8 @@ const STATUS_STYLE = { completed: "text-green-400", partial: "text-gray-300", sk
 
 // Desktop History: the session list on the left (search + status filter), the selected session on
 // the right with its logged sets editable in place.
-export function HistoryWorkspace({ sessions, definitions, onSave, onDelete, onAddExercise }: HistoryWorkspaceProps) {
+export function HistoryWorkspace({ sessions, definitions, onSave, onDelete, onAddExercise, onDeleteExercise }: HistoryWorkspaceProps) {
+  const { toast, toaster } = useToast();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<StatusFilter>("all");
   const [selectedId, setSelectedId] = useState<string | null>(sessions[0]?.id ?? null);
@@ -127,11 +131,15 @@ export function HistoryWorkspace({ sessions, definitions, onSave, onDelete, onAd
             onSave={(update) => onSave(selected.id, update)}
             onDelete={() => onDelete(selected.id)}
             onAddExercise={(sets) => onAddExercise(selected.id, sets)}
+            onDeleteExercise={(setIds) => onDeleteExercise(selected.id, setIds)}
+            onExerciseDeleted={toast}
           />
         ) : (
           <p className="rounded-xl border border-gray-800 bg-gray-900 px-5 py-10 text-center text-gray-400">No workouts yet. Complete a workout to see it here.</p>
         )}
       </section>
+
+      {toaster}
 
       {pending && (
         <ConfirmDeleteModal
@@ -149,14 +157,17 @@ export function HistoryWorkspace({ sessions, definitions, onSave, onDelete, onAd
 
 type Confirm = { kind: "discard" } | { kind: "remove"; set: CompletedSet } | { kind: "delete" };
 
-function SessionEditor({ session, definitions, onDirtyChange, onSave, onDelete, onAddExercise }: {
+function SessionEditor({ session, definitions, onDirtyChange, onSave, onDelete, onAddExercise, onDeleteExercise, onExerciseDeleted }: {
   session: WorkoutSessionDoc;
   definitions: Record<string, ExerciseDefinition>;
   onDirtyChange: (dirty: boolean) => void;
   onSave: (update: SessionUpdate) => Promise<void>;
   onDelete: () => Promise<void>;
   onAddExercise: (sets: CompletedSet[]) => Promise<PRResult[]>;
+  onDeleteExercise: (setIds: string[]) => Promise<void>;
+  onExerciseDeleted: (message: string) => void;
 }) {
+  const [exerciseTarget, setExerciseTarget] = useState<SetGroup | null>(null);
   const { showError } = useError();
   const sets = useMemo(() => session.sets ?? [], [session.sets]);
   const originalMinutes = Math.round(session.durationSeconds / 60);
@@ -311,6 +322,11 @@ function SessionEditor({ session, definitions, onDirtyChange, onSave, onDelete, 
                         {i === 0 && (
                           <Link href={`/exercise/${encodeURIComponent(g.exerciseName)}`} className="font-semibold text-indigo-400 hover:text-indigo-300">{g.name}</Link>
                         )}
+                        {i === 0 && (
+                          <button type="button" disabled={busy || changes > 0} aria-label={`Delete exercise ${g.name}`} title={changes > 0 ? "Save or discard your edits to delete an exercise" : undefined} onClick={() => setExerciseTarget(g)} className="block text-xs text-gray-500 hover:text-red-400 disabled:opacity-40">
+                            Delete exercise…
+                          </button>
+                        )}
                       </td>
                       <td className="px-2 py-1.5 text-right text-gray-400">
                         <span className="inline-flex items-center gap-1.5">
@@ -416,6 +432,9 @@ function SessionEditor({ session, definitions, onDirtyChange, onSave, onDelete, 
         </div>
       )}
 
+      {exerciseTarget && (
+        <DeleteExerciseModal group={exerciseTarget} onDelete={onDeleteExercise} onDeleted={onExerciseDeleted} onClose={() => setExerciseTarget(null)} />
+      )}
       {confirm?.kind === "discard" && (
         <ConfirmDeleteModal title="Discard changes" message={`Throw away ${changes} unsaved change${changes === 1 ? "" : "s"} and put back the logged values?`} confirmLabel="Discard" cancelLabel="Keep editing" onCancel={() => setConfirm(null)} onConfirm={discard} />
       )}

@@ -7,6 +7,7 @@ import type { CompletedSet, ExerciseDefinition } from "./types";
 export interface AddedSetEntry {
   weight: string; // blank = bodyweight; ignored for a timed exercise
   reps: string;   // reps, or seconds for a timed exercise
+  rating?: NonNullable<CompletedSet["rating"]> | ""; // effort; blank = not rated
 }
 
 export interface AddedExercise {
@@ -61,6 +62,7 @@ export function buildAddedExercise(existing: CompletedSet[], added: AddedExercis
       notes: null,
       isTimeBased,
       phase: "main",
+      ...(entry.rating ? { rating: entry.rating } : {}),
     };
   });
 }

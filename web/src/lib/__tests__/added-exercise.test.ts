@@ -29,6 +29,15 @@ describe("addedSetError", () => {
 });
 
 describe("buildAddedExercise", () => {
+  it("records each set's effort rating, leaving an unrated set without one", () => {
+    const [a, b] = buildAddedExercise([], {
+      name: "Curl", isTimeBased: false,
+      sets: [{ weight: "20", reps: "8", rating: "hard" }, { weight: "20", reps: "8", rating: "" }],
+    }, now);
+    expect(a.rating).toBe("hard");
+    expect(b).not.toHaveProperty("rating");
+  });
+
   it("adds a library exercise after the session's last exercise, numbered from set 1", () => {
     const existing = [set(), set({ id: "b1", exerciseName: "Bench Press", exerciseOrder: 2 })];
     const result = buildAddedExercise(existing, {
