@@ -89,7 +89,7 @@ export function EquipmentItemsSection({ items, onSaveItems }: Props) {
       {items.length > 0 && (
         <ul className="mb-3 bg-gray-900 rounded-xl border border-gray-800 divide-y divide-gray-800">
           {items.map((item) => (
-            <li key={item.id} className="px-4 py-3 flex items-center justify-between gap-3">
+            <li key={item.id} className="px-4 py-3 flex items-center justify-between gap-3 odd:bg-gray-500/10 hover:bg-gray-500/20 transition-colors">
               <div className="min-w-0">
                 <div className="font-medium">{item.name}</div>
                 <div className="text-xs text-gray-400">{[ITEM_KIND_LABEL[item.kind], describe(item)].filter(Boolean).join(" · ")}</div>
