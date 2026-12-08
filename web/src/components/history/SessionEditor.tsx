@@ -207,7 +207,7 @@ export function SessionEditor({ showSessionLink = true, session, definitions, on
                   const label = `${s.exerciseName} set ${s.setNumber}`;
                   const cell = "h-8 rounded-lg border bg-gray-800 px-2 outline-none focus:border-indigo-500 disabled:opacity-60";
                   return [
-                    <tr key={s.id} className={`lg:whitespace-nowrap max-lg:grid max-lg:grid-cols-2 max-lg:py-2 border-t ${i === 0 ? "border-gray-800" : "border-gray-800/40"} ${changed ? "bg-amber-500/5" : "even:bg-gray-500/10"} hover:bg-gray-500/20 transition-colors`}>
+                    <tr key={s.id} className={`lg:whitespace-nowrap max-lg:grid max-lg:grid-cols-2 max-lg:py-2 border-t ${i === 0 ? "border-gray-800" : "border-gray-800/40"} ${changed ? "bg-amber-500/5" : "odd:bg-gray-500/10"} hover:bg-gray-500/20 transition-colors`}>
                       <td className={`px-4 py-1.5 max-lg:col-span-2 ${i === 0 ? "" : "max-lg:hidden"}`}>
                         {i === 0 && (
                           <Link href={`/exercise/${encodeURIComponent(g.exerciseName)}`} className="font-semibold text-indigo-400 hover:text-indigo-300">{g.name}</Link>

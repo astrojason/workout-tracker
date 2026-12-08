@@ -286,7 +286,7 @@ export function ExerciseReport(props: ExerciseReportProps) {
                     </thead>
                     <tbody>
                       {report.repRecords.map((r) => (
-                        <tr key={r.reps} className="border-t border-gray-800">
+                        <tr key={r.reps} className="border-t border-gray-800 odd:bg-gray-500/10 hover:bg-gray-500/20 transition-colors">
                           <td className="px-5 py-2 font-semibold">{r.reps}</td>
                           <td className="px-3 py-2 text-right">{formatMeasure("weight", r.weight)}</td>
                           <td className="px-3 py-2 text-right text-gray-300">{r.e1rm === null ? "—" : `${fmt(r.e1rm)} lb`}</td>
@@ -350,7 +350,7 @@ export function ExerciseReport(props: ExerciseReportProps) {
                   {shown.map((r, i) => {
                     const firstOfSession = i === 0 || shown[i - 1].sessionId !== r.sessionId;
                     return (
-                      <tr key={`${r.sessionId}-${r.setNumber}-${r.phase}-${i}`} className={`whitespace-nowrap border-t ${firstOfSession ? "border-gray-800" : "border-gray-800/40"} ${r.status === "done" ? "" : "text-gray-400"}`}>
+                      <tr key={`${r.sessionId}-${r.setNumber}-${r.phase}-${i}`} className={`whitespace-nowrap border-t odd:bg-gray-500/10 hover:bg-gray-500/20 transition-colors ${firstOfSession ? "border-gray-800" : "border-gray-800/40"} ${r.status === "done" ? "" : "text-gray-400"}`}>
                         <td className="px-5 py-2">
                           {firstOfSession && <Link href={`/session/${r.sessionId}`} className="text-indigo-400 hover:text-indigo-300">{r.date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}</Link>}
                         </td>

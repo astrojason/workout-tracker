@@ -261,7 +261,7 @@ export function BodyReport({ entries, onSave, onUpdate, onDelete, now }: BodyRep
                 </thead>
                 <tbody>
                   {sides.map((d) => (
-                    <tr key={d.label} className="border-t border-gray-800">
+                    <tr key={d.label} className="border-t border-gray-800 odd:bg-gray-500/10 hover:bg-gray-500/20 transition-colors">
                       <th scope="row" className="px-5 py-2.5 font-semibold text-left">{d.label}</th>
                       <td className="px-3 py-2.5 text-right">{num(d.left)}</td>
                       <td className="px-3 py-2.5 text-right">{num(d.right)}</td>
@@ -313,7 +313,7 @@ export function BodyReport({ entries, onSave, onUpdate, onDelete, now }: BodyRep
                 {shownRows.map((e) => {
                   const day = longDate(entryDate(e));
                   return (
-                    <tr key={e.id} className={`border-t border-gray-800 whitespace-nowrap ${editing?.id === e.id ? "bg-indigo-950/50" : ""}`}>
+                    <tr key={e.id} className={`border-t border-gray-800 whitespace-nowrap odd:bg-gray-500/10 hover:bg-gray-500/20 transition-colors ${editing?.id === e.id ? "!bg-indigo-950/50" : ""}`}>
                       <td className="px-5 py-2">{day}</td>
                       <td className="px-3 py-2 text-right font-semibold">{typeof e.weight === "number" ? `${num(e.weight)} lb` : "—"}</td>
                       <td className="px-3 py-2 text-right">{typeof e.bodyFatPercentage === "number" ? `${num(e.bodyFatPercentage)}%` : "—"}</td>

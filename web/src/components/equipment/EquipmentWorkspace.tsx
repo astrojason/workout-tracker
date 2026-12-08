@@ -137,7 +137,7 @@ export function EquipmentWorkspace({ config, onSave, definitions, programs, mach
                   const gapIsBig = s.biggestGap !== null;
                   const n = usedBy(row);
                   return (
-                    <tr key={row.key} className="border-t border-gray-800 whitespace-nowrap">
+                    <tr key={row.key} className="border-t border-gray-800 whitespace-nowrap odd:bg-gray-500/10 hover:bg-gray-500/20 transition-colors">
                       <th scope="row" className="px-5 py-2.5 text-left font-semibold">{row.name}</th>
                       <td className="px-3 py-2.5 text-right">
                         {row.unit === "bands" ? `${s.min}–${s.max} bands` : `${cleanWeight(s.min)}–${cleanWeight(s.max)} lb`}

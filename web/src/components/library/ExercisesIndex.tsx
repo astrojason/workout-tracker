@@ -117,7 +117,7 @@ export function ExercisesIndex({ rows, sessionLimit, onEdit }: { rows: ExerciseR
             </thead>
             <tbody>
               {shown.map((r) => (
-                <tr key={r.id} className="border-t border-gray-800 whitespace-nowrap">
+                <tr key={r.id} className="border-t border-gray-800 whitespace-nowrap odd:bg-gray-500/10 hover:bg-gray-500/20 transition-colors">
                   <td className="px-5 py-3">
                     <Link href={`/exercise/${encodeURIComponent(r.name)}`} className="font-semibold text-indigo-400 hover:text-indigo-300">{r.name}</Link>
                     <button type="button" onClick={() => onEdit(r.id)} aria-label={`Edit ${r.name}`} className="ml-2 text-xs text-gray-400 hover:text-white">Edit</button>

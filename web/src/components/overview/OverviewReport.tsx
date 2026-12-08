@@ -386,7 +386,7 @@ export function OverviewReport(props: OverviewReportProps) {
                 {overview.lifts.map((lift: LiftSummary) => {
                   const def = lift.definitionId && scoped ? scoped[lift.definitionId] : undefined;
                   return (
-                    <tr key={lift.key} className="border-t border-gray-800 whitespace-nowrap">
+                    <tr key={lift.key} className="border-t border-gray-800 whitespace-nowrap odd:bg-gray-500/10 hover:bg-gray-500/20 transition-colors">
                       <td className="px-5 py-2.5">
                         <Link href={`/exercise/${encodeURIComponent(lift.name)}`} className="font-semibold text-indigo-400 hover:text-indigo-300">{lift.name}</Link>
                         {def && def.muscleGroups.length > 0 && <div className="text-xs text-gray-400">{def.muscleGroups.join(" · ")}</div>}
@@ -447,7 +447,7 @@ export function OverviewReport(props: OverviewReportProps) {
                     const vol = sessionVolume(s);
                     const status = s.skipped ? "Skipped" : s.completed ? "Completed" : "Partial";
                     return (
-                      <tr key={s.id} className="border-t border-gray-800 whitespace-nowrap">
+                      <tr key={s.id} className="border-t border-gray-800 whitespace-nowrap odd:bg-gray-500/10 hover:bg-gray-500/20 transition-colors">
                         <td className="px-5 py-2.5">
                           <Link href={`/session/${s.id}`} className="text-indigo-400 hover:text-indigo-300">
                             {sessionDate(s.date).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}

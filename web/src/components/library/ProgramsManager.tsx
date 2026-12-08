@@ -232,7 +232,7 @@ export function ProgramsManager(props: ProgramsManagerProps) {
               </thead>
               <tbody>
                 {active.map((r) => (
-                  <tr key={r.id} className="border-t border-gray-800 whitespace-nowrap">
+                  <tr key={r.id} className="border-t border-gray-800 whitespace-nowrap odd:bg-gray-500/10 hover:bg-gray-500/20 transition-colors">
                     <td className="px-5 py-2.5">
                       {renaming?.id === r.id ? (
                         <div className="flex items-center gap-1.5">
@@ -297,7 +297,7 @@ export function ProgramsManager(props: ProgramsManagerProps) {
             <div className="relative overflow-x-auto"><table className="w-full text-sm tabular-nums border-t border-gray-800">
               <tbody>
                 {archived.map((r) => (
-                  <tr key={r.id} className="border-t border-gray-800 first:border-t-0 text-gray-300 whitespace-nowrap">
+                  <tr key={r.id} className="border-t border-gray-800 first:border-t-0 text-gray-300 whitespace-nowrap odd:bg-gray-500/10 hover:bg-gray-500/20 transition-colors">
                     <td className="px-5 py-2.5"><Link href={`/programs/${r.id}`} className="font-semibold text-indigo-400 hover:text-indigo-300">{r.name}</Link><div className="text-xs text-gray-400">{r.totalWeeks} weeks · archived</div></td>
                     <td className="px-3 py-2.5 text-right">{r.sessions} sessions</td>
                     <td className="px-3 py-2.5">Last trained {date(r.lastTrained)}</td>

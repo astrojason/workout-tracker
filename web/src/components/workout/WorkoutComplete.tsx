@@ -187,7 +187,7 @@ export function WorkoutComplete({ session, onDone, isSaving, saveError, onRetryS
                   </thead>
                   <tbody className="divide-y divide-gray-800">
                     {group.sets.map((s) => (
-                      <tr key={s.id} className={s.completed ? "" : "opacity-40"}>
+                      <tr key={s.id} className={`odd:bg-gray-500/10 hover:bg-gray-500/20 transition-colors ${s.completed ? "" : "opacity-40"}`}>
                         <td className="py-2 text-gray-400">
                           {s.setNumber}
                           {!s.completed && !isSkippedSet(s) && (
