@@ -7,6 +7,15 @@ export type ChangelogEntry = {
 // Newest first. Add an entry here whenever package.json's version is bumped.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.60.0',
+    date: '2026-12-07',
+    changes: [
+      'History is one page at every screen size: search, filters and editing a logged workout (including difficulty) now work on your phone.',
+      'The session page has the same editor.',
+      'Every screen is now the same at any size: your phone has the Programs, Exercises, Body and Equipment tabs, and Home shows both your workouts and the overview.',
+    ],
+  },
+  {
     version: '1.59.0',
     date: '2026-12-07',
     changes: [

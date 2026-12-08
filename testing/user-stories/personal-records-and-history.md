@@ -16,23 +16,29 @@ Three PR types are checked per exercise after every session:
 - If a new PR is achieved, it is saved to Firestore and displayed on the WorkoutComplete screen
 - If no PR is achieved, nothing is saved or displayed for that exercise
 
+## Screen sizes
+
+- Every page has the same content and actions at any width; only the layout changes
+
 ## History Page
 
 **As a user viewing /history:**
 
 - I see an Exercise Progress section listing all exercises that have a weight PR, sorted alphabetically
-- I see a Recent Workouts section listing past sessions (program, day, week, date, duration)
-- Each section shows 10 items initially and can be expanded
+- I see a Sessions list I can search and filter by status, with the selected session editable beside it (below it on a narrow screen)
+- Resizing the window reflows the page without losing the selected session or unsaved edits
+- Exercise Progress shows 10 items initially and can be expanded
 - Tapping an exercise navigates to /exercise/[name]
-- Tapping a session navigates to /session/[id]
+- Tapping a session opens it on the same page; "Session page & coach" navigates to /session/[id]
 
 ## Session Detail
 
 **As a user viewing /session/[id]:**
 
 - I see total duration, number of sets completed, and completion status (Done or Partial)
-- Exercises are grouped with a set table showing: set number, weight, reps, difficulty rating, pass/fail
-- A "Progress →" link navigates to the exercise history chart
+- Sets are grouped by exercise, and I can edit weight, reps, difficulty, status and notes, the same as on desktop History (on a phone each set stacks into a card)
+- Leaving or discarding with unsaved edits asks first
+- Tapping an exercise name navigates to its history chart
 
 ## Exercise History
 

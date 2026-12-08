@@ -190,3 +190,28 @@ test.describe("history workspace: add an exercise after the fact", () => {
     await expect(detail(page).getByRole("button", { name: "Add exercise" })).toHaveCount(0);
   });
 });
+
+// One page at every width: narrowing the window reflows it, it doesn't swap it for another.
+test.describe("history workspace: narrow screens", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto("/test-preview/history-workspace");
+    await page.locator("main[data-hydrated]").waitFor();
+  });
+
+  test("resizing keeps the same session and unsaved edits, and everything fits", async ({ page }) => {
+    await page.getByRole("navigation", { name: "Sessions" }).getByRole("button").filter({ hasText: "Thursday" }).click();
+    await page.getByLabel("Rating, Bench Press set 1").selectOption("hard");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.getByLabel("Rating, Bench Press set 1")).toHaveValue("hard");
+    await expect(page.getByLabel("Filter sessions")).toBeVisible();
+    const box = await page.getByLabel("Notes, Bench Press set 1").boundingBox();
+    expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+  });
+
+  test("picking a session on a phone brings it into view", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 600 });
+    await page.getByRole("navigation", { name: "Sessions" }).getByRole("button").filter({ hasText: "Thursday" }).click();
+    await expect(page.getByRole("heading", { name: "Thursday · Week 6" })).toBeInViewport();
+  });
+});

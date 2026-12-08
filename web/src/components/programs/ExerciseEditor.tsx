@@ -260,7 +260,7 @@ export function ExerciseEditor({ exercise, maxOrder, definitions, machines = [],
           <div className="mb-4 bg-gray-800/50 rounded-xl p-3 text-xs text-gray-400 space-y-1">
             <div>{selectedDef.brand ? `${selectedDef.brand} · ` : ""}{selectedDef.equipmentType.replace(/_/g, " ")}{selectedDef.equipmentDetail ? ` · ${selectedDef.equipmentDetail}` : ""} · {selectedDef.progressionRule.replace(/_/g, " ")}</div>
             {selectedDef.muscleGroups.length > 0 && <div>{selectedDef.muscleGroups.join(", ")}</div>}
-            <Link href="/settings/exercises" className="text-indigo-400 hover:text-indigo-300 inline-block">
+            <Link href="/exercises" className="text-indigo-400 hover:text-indigo-300 inline-block">
               Edit in Exercise Library →
             </Link>
           </div>

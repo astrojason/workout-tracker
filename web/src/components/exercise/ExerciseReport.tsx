@@ -269,7 +269,7 @@ export function ExerciseReport(props: ExerciseReportProps) {
                 </div>
               )}
             >
-              <div className="px-5 py-4 overflow-x-auto"><TrendChart report={report} metric={metric} /></div>
+              <div className="px-5 py-4 relative overflow-x-auto"><TrendChart report={report} metric={metric} /></div>
             </Section>
 
             <div className="flex-[1_1_320px] min-w-0 flex flex-col gap-5">
@@ -331,7 +331,7 @@ export function ExerciseReport(props: ExerciseReportProps) {
               </div>
             )}
           >
-            <div className="overflow-x-auto">
+            <div className="relative overflow-x-auto">
               <table className="w-full text-sm tabular-nums">
                 <thead>
                   <tr className="text-xs text-gray-400 bg-gray-800/40 text-left whitespace-nowrap">

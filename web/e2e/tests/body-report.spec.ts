@@ -1,5 +1,5 @@
-// Desktop Body page: measurement trends, logging and editing check-ins, tape changes, left vs right
-// and the measurement history. Phones keep the existing body metrics section.
+// Body page: measurement trends, logging and editing check-ins, tape changes, left vs right
+// and the measurement history.
 import { expect, test } from "@playwright/test";
 
 test.describe("body report", () => {

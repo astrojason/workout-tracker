@@ -9,7 +9,7 @@ import { RestNotificationSetting } from "./RestNotificationSetting";
 const RESTS = [60, 90, 120, 150, 180];
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
-// Everything else from the phone's Settings has its own top-bar page on desktop.
+// Things with their own tab, linked from here for anyone who looks in Settings.
 const MOVED = [
   { title: "Programs", text: "Import, rename, re-import, set the current week, archive or delete", tab: "Programs", href: "/programs" },
   { title: "Exercise library", text: "Names, equipment, muscles and progression for every exercise", tab: "Exercises", href: "/exercises" },
@@ -35,8 +35,7 @@ function Card({ id, title, children }: { id: string; title: string; children: Re
   );
 }
 
-// Desktop Settings: only what isn't elsewhere in the top bar — default rest, sound, account and
-// about — plus pointers to the pages that took over the rest.
+// Settings: what has no tab of its own (default rest, sound, account, about), plus pointers.
 export function DesktopSettings({ defaultRestSeconds, soundEnabled, email, onUpdate, onSignOut }: DesktopSettingsProps) {
   const { showError } = useError();
   const [rest, setRest] = useState<"idle" | "saving" | "saved">("idle");
@@ -76,13 +75,13 @@ export function DesktopSettings({ defaultRestSeconds, soundEnabled, email, onUpd
     }
   }
 
-  const sections = [["workout", "Workout"], ["warmups", "Warm-ups"], ["sound", "Sound and notifications"], ["account", "Account"], ["about", "About"], ["moved", "Moved to the top bar"]];
+  const sections = [["workout", "Workout"], ["warmups", "Warm-ups"], ["sound", "Sound and notifications"], ["account", "Account"], ["about", "About"], ["moved", "Other pages"]];
 
   return (
-    <div className="flex gap-8 items-start max-w-[1100px] mx-auto">
-      <aside className="w-[220px] shrink-0 sticky top-[calc(var(--app-nav-h)+2rem)]">
+    <div className="flex flex-col lg:flex-row gap-8 lg:items-start max-w-[1100px] mx-auto">
+      <aside className="lg:w-[220px] shrink-0 lg:sticky lg:top-[calc(var(--app-nav-h)+2rem)]">
         <h1 className="text-3xl font-bold mb-4">Settings</h1>
-        <nav aria-label="Settings sections" className="flex flex-col gap-0.5">
+        <nav aria-label="Settings sections" className="flex flex-wrap lg:flex-col gap-0.5">
           {sections.map(([id, label]) => (
             <a key={id} href={`#${id}`} className={`px-3 py-2 rounded-lg hover:bg-gray-800 ${id === "moved" ? "text-gray-400" : "text-gray-300"}`}>{label}</a>
           ))}
@@ -168,7 +167,7 @@ export function DesktopSettings({ defaultRestSeconds, soundEnabled, email, onUpd
         </Card>
 
         <Card id="about" title="About">
-          <dl className="px-6 py-2 grid grid-cols-[160px_minmax(0,1fr)] text-sm">
+          <dl className="px-6 py-2 grid grid-cols-[100px_minmax(0,1fr)] sm:grid-cols-[160px_minmax(0,1fr)] text-sm">
             <dt className="py-3 text-gray-400 border-b border-gray-800">Version</dt>
             <dd className="py-3 border-b border-gray-800 flex justify-between">
               <span>{APP_VERSION}</span>
@@ -181,8 +180,8 @@ export function DesktopSettings({ defaultRestSeconds, soundEnabled, email, onUpd
 
         <section id="moved" aria-labelledby="moved-title" className="border border-dashed border-gray-700 rounded-xl scroll-mt-20">
           <div className="px-6 pt-4 pb-2">
-            <h2 id="moved-title" className="font-semibold">Moved to the top bar</h2>
-            <p className="text-sm text-gray-400">On the phone these stay in Settings. On desktop each has its own page.</p>
+            <h2 id="moved-title" className="font-semibold">Other pages</h2>
+            <p className="text-sm text-gray-400">Each of these has its own tab.</p>
           </div>
           <ul className="pb-2">
             {MOVED.map((m) => (

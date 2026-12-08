@@ -13,7 +13,8 @@ function measurementsWorkbook(): Buffer {
 }
 
 test("imports dated check-ins from a measurements spreadsheet", async ({ page }) => {
-  await page.goto("/test-preview/body-metrics");
+  await page.goto("/test-preview/body-report");
+  await page.locator("main[data-hydrated]").waitFor();
 
   await page.getByLabel("Measurements spreadsheet").setInputFiles({
     name: "plan.xlsx",
@@ -26,8 +27,7 @@ test("imports dated check-ins from a measurements spreadsheet", async ({ page })
   await page.getByLabel("Date for Week 4").fill("2026-09-29");
   await page.getByRole("button", { name: "Import 2 check-ins" }).click();
 
-  await expect(page.getByText("46.5 in waist")).toBeVisible();
-  await expect(page.getByText("13 in right bicep")).toBeVisible();
-  await expect(page.getByText("Baseline measurements").first()).toBeVisible();
-  await expect(page.getByRole("img", { name: "Body metrics trend chart" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Import 2 check-ins" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Show all" }).click();
+  await expect(page.getByRole("region", { name: "Measurements" })).toContainText("Sep 29");
 });

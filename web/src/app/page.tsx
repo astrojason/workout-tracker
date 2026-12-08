@@ -325,7 +325,6 @@ export default function HomePage() {
     today,
   );
 
-  // Home is the workout-first page on a phone and the Overview report at desktop width; see HomeLayout.
   return (
     <HomeLayout
       banner={workout.pausedSession && (
@@ -368,7 +367,7 @@ export default function HomePage() {
       {activePrograms.length === 0 ? (
         <div className="text-center py-12">
           <p className="text-gray-400 mb-4">No programs loaded yet.</p>
-          <p className="text-gray-500 text-sm mb-4">Go to Settings to import a program.</p>
+          <p className="text-gray-500 text-sm mb-4">Go to Programs to import a program.</p>
         </div>
       ) : (
         <div className="space-y-4">

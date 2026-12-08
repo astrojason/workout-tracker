@@ -199,7 +199,7 @@ export function BodyReport({ entries, onSave, onUpdate, onDelete, now }: BodyRep
             </div>
           )}
         >
-          <div className="px-5 py-4 overflow-x-auto">
+          <div className="px-5 py-4 relative overflow-x-auto">
             <TrendChart entries={inRange} metric={chartMetric} />
           </div>
         </Section>
@@ -291,7 +291,7 @@ export function BodyReport({ entries, onSave, onUpdate, onDelete, now }: BodyRep
         {rows.length === 0 ? (
           <p className="px-5 py-6 text-sm text-gray-500">No check-ins in {rangeLabel}.</p>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full text-sm tabular-nums">
               <thead>
                 <tr className="text-xs text-gray-400 bg-gray-800/40 text-left whitespace-nowrap">

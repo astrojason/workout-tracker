@@ -4,7 +4,7 @@
 
 **As a user tracking changes in my body alongside strength progress:**
 
-- I can log a check-in from the History screen with a date and required body weight in pounds
+- I can log a check-in from the Body page with a date and required body weight in pounds
 - I can optionally record chest, waist, and hips measurements in inches, plus left/right bicep, thigh, and calf (no separate arm/thigh)
 - I can optionally transcribe RunStar smart-scale readings for body fat, BMI, heart rate,
   muscle mass, bone mass, body water, visceral fat, protein, BMR, metabolic age,
@@ -32,7 +32,7 @@
 
 ## Importing Measurements From a Spreadsheet Later
 
-- On History I can choose "Import from spreadsheet" and pick a program XLSX with a `Measurements` sheet
+- On the Body page I can choose "Import spreadsheet" and pick a program XLSX with a `Measurements` sheet
 - Every column with readings (Baseline, Week 4, ...) is listed; I set the date for each, and a blank date skips that column
 - The first column defaults to today; each imported column becomes a check-in without body weight
 - A file with no Measurements sheet or no readings shows the error modal

@@ -99,7 +99,7 @@ export function ExercisesIndex({ rows, sessionLimit, onEdit }: { rows: ExerciseR
           </label>
         </div>
       </div>
-      <div className="bg-gray-900 border border-gray-800 rounded-xl overflow-x-auto">
+      <div className="bg-gray-900 border border-gray-800 rounded-xl relative overflow-x-auto">
         {shown.length === 0 ? (
           <p className="px-5 py-8 text-center text-gray-400">{rows.length === 0 ? "No exercises yet. Import a program to fill the library." : "No exercises match."}</p>
         ) : (

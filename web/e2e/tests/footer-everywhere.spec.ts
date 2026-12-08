@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { pullUpWorkout } from "../fixtures/workout-fixtures";
 
 const routes = [
-  "/", "/history", "/settings", "/settings/equipment", "/settings/exercises",
+  "/", "/history", "/settings", "/equipment", "/exercises",
   "/changelog", "/session/example", "/exercise/Bench%20Press", "/programs/example",
 ];
 
@@ -13,8 +13,7 @@ for (const route of routes) {
     const nav = page.getByRole("navigation");
     await expect(nav).toHaveCount(1);
     await expect(nav.getByRole("link", { name: /^v\d/ })).toBeVisible();
-    // "Home" on a phone, "Overview" on desktop (this suite runs at desktop size).
-    await expect(nav.getByRole("link", { name: /^(home|overview)$/i })).toBeVisible();
+    await expect(nav.getByRole("link", { name: "Home" })).toBeVisible();
   });
 }
 
@@ -33,6 +32,6 @@ test("shows the footer during an active workout", async ({ page }) => {
 test("highlights the tab for the current section", async ({ page }) => {
   await page.goto("/history");
   await expect(page.getByRole("navigation").getByRole("link", { name: /history/i })).toHaveClass(/text-indigo-400/);
-  await page.goto("/settings/equipment");
-  await expect(page.getByRole("navigation").getByRole("link", { name: /settings/i })).toHaveClass(/text-indigo-400/);
+  await page.goto("/equipment");
+  await expect(page.getByRole("navigation").getByRole("link", { name: /equipment/i })).toHaveClass(/text-indigo-400/);
 });

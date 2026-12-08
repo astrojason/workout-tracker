@@ -29,8 +29,7 @@ const shortDay = (d: string) => (d === "Daily" ? "Daily" : d.slice(0, 3));
 const date = (d: Date | null) => (d ? d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "Never");
 const btn = "h-8 px-2.5 rounded-lg text-xs font-semibold transition disabled:opacity-50";
 
-// Desktop Programs page: the programs table plus everything the phone does from Settings —
-// import, rename, current week, re-import, archive, unarchive and delete.
+// Programs page: the programs table and its management (import, rename, current week, re-import, archive, unarchive, delete).
 export function ProgramsManager(props: ProgramsManagerProps) {
   const { rows, sessionLimit } = props;
   const { showError } = useError();
@@ -218,7 +217,7 @@ export function ProgramsManager(props: ProgramsManagerProps) {
         {active.length === 0 ? (
           <p className="px-5 py-8 text-center text-gray-400">No active programs. Import one to get started.</p>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full text-sm tabular-nums">
               <thead>
                 <tr className="text-xs text-gray-400 bg-gray-800/40 text-left whitespace-nowrap">
@@ -295,7 +294,7 @@ export function ProgramsManager(props: ProgramsManagerProps) {
             <button type="button" aria-expanded={showArchived} onClick={() => setShowArchived((v) => !v)} className="text-sm text-indigo-400 hover:text-indigo-300">{showArchived ? "Hide" : "Show"}</button>
           </div>
           {showArchived && (
-            <table className="w-full text-sm tabular-nums border-t border-gray-800">
+            <div className="relative overflow-x-auto"><table className="w-full text-sm tabular-nums border-t border-gray-800">
               <tbody>
                 {archived.map((r) => (
                   <tr key={r.id} className="border-t border-gray-800 first:border-t-0 text-gray-300 whitespace-nowrap">
@@ -309,7 +308,7 @@ export function ProgramsManager(props: ProgramsManagerProps) {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           )}
         </section>
       )}

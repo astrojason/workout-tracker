@@ -1,6 +1,5 @@
-// Desktop layout: at desktop widths the bottom nav becomes a top bar and cards flatten into sections
-// with divider lines. Home at desktop width is the Overview report only (desktop-overview.spec.ts);
-// the workout cards are phone-only. Phone widths keep the existing layout.
+// Layout by width: the nav is a bottom bar when narrow and a top bar when wide, and cards flatten
+// into sections with divider lines. Only styling changes; the content is the same.
 import { expect, test } from "@playwright/test";
 
 const DESKTOP = { width: 1280, height: 800 };
@@ -17,7 +16,7 @@ test.describe("top bar", () => {
     expect(navBox.height).toBeLessThanOrEqual(64);
     await expect(nav.getByText("Workout Tracker")).toBeVisible();
 
-    const home = (await nav.getByRole("link", { name: "Overview" }).boundingBox())!;
+    const home = (await nav.getByRole("link", { name: "Home" }).boundingBox())!;
     const history = (await nav.getByRole("link", { name: /history/i }).boundingBox())!;
     const settings = (await nav.getByRole("link", { name: /settings/i }).boundingBox())!;
     expect(Math.abs(home.y - settings.y)).toBeLessThan(4);
@@ -29,37 +28,19 @@ test.describe("top bar", () => {
     await expect(nav.getByRole("link", { name: /^v\d/ })).toHaveAttribute("href", "/changelog");
   });
 
-  test("the desktop top bar has a Body tab; the phone bottom bar doesn't", async ({ page }) => {
-    await page.setViewportSize(DESKTOP);
-    await page.goto("/test-preview/bottom-nav");
-    const body = page.getByRole("navigation").getByRole("link", { name: "Body" });
-    await expect(body).toBeVisible();
-    await expect(body).toHaveAttribute("href", "/body");
-    await page.setViewportSize(PHONE);
-    await expect(body).toBeHidden();
-  });
-
-  test("the desktop top bar has an Equipment tab; the phone bottom bar doesn't", async ({ page }) => {
-    await page.setViewportSize(DESKTOP);
-    await page.goto("/test-preview/bottom-nav");
-    const equipment = page.getByRole("navigation").getByRole("link", { name: "Equipment" });
-    await expect(equipment).toBeVisible();
-    await expect(equipment).toHaveAttribute("href", "/equipment");
-    await page.setViewportSize(PHONE);
-    await expect(equipment).toBeHidden();
-  });
-
-  test("the desktop top bar has every section in order; the phone bar keeps Home, History and Settings", async ({ page }) => {
-    await page.setViewportSize(DESKTOP);
-    await page.goto("/test-preview/bottom-nav");
-    const tabs = page.getByRole("navigation").getByRole("link").filter({ hasNotText: /^v\d|Workout Tracker/ });
-    // innerText, so the hidden phone label ("Home") isn't counted.
-    await expect(tabs).toHaveText(["Overview", "Programs", "Exercises", "History", "Body", "Equipment", "Settings"], { useInnerText: true });
-    await expect(page.getByRole("link", { name: "Programs" })).toHaveAttribute("href", "/programs");
-    await expect(page.getByRole("link", { name: "Exercises" })).toHaveAttribute("href", "/exercises");
-    await page.setViewportSize(PHONE);
-    const visible = page.getByRole("navigation").getByRole("link").filter({ visible: true }).filter({ hasNotText: /^v\d/ });
-    await expect(visible).toHaveText(["Home", "History", "Settings"], { useInnerText: true });
+  test("both bars have every section, in order", async ({ page }) => {
+    const sections = ["Home", "Programs", "Exercises", "History", "Body", "Equipment", "Settings"];
+    for (const size of [DESKTOP, PHONE]) {
+      await page.setViewportSize(size);
+      await page.goto("/test-preview/bottom-nav");
+      const tabs = page.getByRole("navigation").getByRole("link").filter({ visible: true }).filter({ hasNotText: /^v\d|Workout Tracker/ });
+      await expect(tabs).toHaveText(sections, { useInnerText: true });
+      for (const tab of await tabs.all()) {
+        const box = (await tab.boundingBox())!;
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(size.width);
+      }
+    }
   });
 
   test("page content starts below the top bar", async ({ page }) => {
@@ -109,21 +90,13 @@ test.describe("flat sections", () => {
 });
 
 test.describe("home layout", () => {
-  // Desktop Home is the Overview report only; the workout cards (programs, today's workout,
-  // custom workout) are phone-only. A paused workout's banner shows on both.
-  test("at desktop width Home shows the Overview and no workout cards", async ({ page }) => {
-    await page.setViewportSize(DESKTOP);
-    await page.goto("/test-preview/home-layout");
-    await expect(page.getByText("Overview placeholder")).toBeVisible();
-    await expect(page.getByText("Training placeholder")).toHaveCount(0);
-    await expect(page.getByText("Banner placeholder")).toBeVisible();
-  });
-
-  test("on a phone Home shows the workout cards and no Overview", async ({ page }) => {
-    await page.setViewportSize(PHONE);
-    await page.goto("/test-preview/home-layout");
-    await expect(page.getByText("Training placeholder")).toBeVisible();
-    await expect(page.getByText("Overview placeholder")).toHaveCount(0);
-    await expect(page.getByText("Banner placeholder")).toBeVisible();
-  });
+  for (const [name, size] of [["desktop", DESKTOP], ["phone", PHONE]] as const) {
+    test(`Home shows the workout cards and the overview on a ${name}`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await page.goto("/test-preview/home-layout");
+      for (const text of ["Banner placeholder", "Training placeholder", "Overview placeholder"]) {
+        await expect(page.getByText(text)).toBeVisible();
+      }
+    });
+  }
 });

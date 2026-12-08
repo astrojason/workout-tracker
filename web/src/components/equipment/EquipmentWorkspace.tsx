@@ -39,7 +39,7 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-// Desktop Equipment page: what the equipment can load and which working weights it can't make,
+// Equipment page: what the equipment can load and which working weights it can't make,
 // both following the edits live, above the editors for everything owned.
 export function EquipmentWorkspace({ config, onSave, definitions, programs, machinesSlot, onSetWeight }: EquipmentWorkspaceProps) {
   const [draft, setDraft] = useState(config);
@@ -117,7 +117,7 @@ export function EquipmentWorkspace({ config, onSave, definitions, programs, mach
         {reach.length === 0 ? (
           <p className="px-5 py-6 text-sm text-gray-500">Add the equipment you own below.</p>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full text-sm tabular-nums">
               <thead>
                 <tr className="text-xs text-gray-400 bg-gray-800/40 text-left whitespace-nowrap">
@@ -223,7 +223,7 @@ export function EquipmentWorkspace({ config, onSave, definitions, programs, mach
         )}
       </section>
 
-      <div className="grid gap-5 grid-cols-[repeat(auto-fit,minmax(420px,1fr))] items-start">
+      <div className="grid gap-5 grid-cols-[repeat(auto-fit,minmax(min(420px,100%),1fr))] items-start">
         <Card title="Barbells and plates">
           <BarbellSection config={draft} onChange={patch} />
           <PlatesSection config={draft} onChange={patch} />

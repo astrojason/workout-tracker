@@ -6,33 +6,24 @@ import { useError } from "@/components/providers/ErrorProvider";
 import { useHistory } from "@/hooks/useHistory";
 import { usePrograms } from "@/hooks/usePrograms";
 import { deleteSession, deleteSessionExercise, getSessionsForWeek, updateSessionSets } from "@/lib/firestore";
-import { useIsDesktop } from "@/hooks/useIsDesktop";
 import { useExerciseDefinitions } from "@/hooks/useExerciseDefinitions";
 import { HistoryWorkspace } from "@/components/history/HistoryWorkspace";
 import { addExerciseAfterTheFact } from "@/lib/add-exercise-to-session";
 import { formatSessionsWeekAsText } from "@/lib/week-export";
 import { formatTimeValue } from "@/lib/types";
 import Link from "next/link";
-import { CopySessionButton } from "@/components/history/CopySessionButton";
-import { SessionSummary } from "@/components/history/SessionSummary";
-import { BodyMetricsSection } from "@/components/history/BodyMetricsSection";
-import { useBodyMeasurements } from "@/hooks/useBodyMeasurements";
 
-const SESSIONS_PAGE_SIZE = 10;
 const EXERCISES_PAGE_SIZE = 10;
-// Desktop lists sessions in a scrolling column, so it loads more of them than the phone page.
-const DESKTOP_SESSION_LIMIT = 200;
+// Sessions are listed in a scrolling column.
+const SESSION_LIMIT = 200;
 
 export default function HistoryPage() {
   const { user } = useAuth();
   const { showError } = useError();
-  const isDesktop = useIsDesktop();
-  const { sessions, exerciseStats, loading } = useHistory(user?.uid ?? null, undefined, isDesktop ? DESKTOP_SESSION_LIMIT : undefined);
+  const { sessions, exerciseStats, loading } = useHistory(user?.uid ?? null, undefined, SESSION_LIMIT);
   const { definitions } = useExerciseDefinitions(user?.uid ?? null);
   const { programs, loading: programsLoading } = usePrograms(user?.uid ?? null);
-  const bodyMetrics = useBodyMeasurements(user?.uid ?? null);
   const [showAllExercises, setShowAllExercises] = useState(false);
-  const [showAllSessions, setShowAllSessions] = useState(false);
   const [copyProgramId, setCopyProgramId] = useState("");
   const [copyWeek, setCopyWeek] = useState(1);
   const [copying, setCopying] = useState(false);
@@ -52,7 +43,7 @@ export default function HistoryPage() {
 
   // Every section above Recent Workouts appears only once its data arrives, so rendering
   // piecemeal pushed the list down mid-tap and the tap landed on the wrong workout.
-  if (loading || programsLoading || bodyMetrics.loading) {
+  if (loading || programsLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-500" />
@@ -61,7 +52,6 @@ export default function HistoryPage() {
   }
 
   const visibleExercises = showAllExercises ? exerciseStats : exerciseStats.slice(0, EXERCISES_PAGE_SIZE);
-  const visibleSessions = showAllSessions ? sessions : sessions.slice(0, SESSIONS_PAGE_SIZE);
   const copyProgram = programs.find((p) => p.id === copyProgramId);
 
   async function handleCopyLoggedWeek() {
@@ -84,7 +74,7 @@ export default function HistoryPage() {
     }
   }
 
-  // Copy a logged week, and the best set of each exercise: on both layouts.
+  // Copy a logged week, and the best set of each exercise.
   const copyWeekControls = (
     <>{programs.length > 0 && (
         <div className="mb-6 lg:mb-0 lg:flex lg:items-center lg:gap-2">
@@ -155,89 +145,26 @@ export default function HistoryPage() {
       )}</>
   );
 
-  // Desktop: the session list and the selected session (editable) side by side, with exercise
-  // progress below. Body metrics are on the desktop Body page.
-  if (isDesktop) {
-    return (
-      <div className="hidden lg:block max-w-[1360px] mx-auto p-8">
-        <div className="flex items-center justify-between gap-4 mb-6">
-          <h1 className="text-3xl font-bold">History</h1>
-          {copyWeekControls}
-        </div>
-        <HistoryWorkspace
-          sessions={sessions}
-          definitions={definitions}
-          onSave={(id, update) => updateSessionSets(user!.uid, id, update)}
-          onDelete={(id) => deleteSession(user!.uid, id)}
-          onDeleteExercise={(id, setIds) => deleteSessionExercise(user!.uid, id, setIds)}
-          onAddExercise={(id, sets) => addExerciseAfterTheFact(user!.uid, id, sets)}
-        />
-        {sessions.length >= DESKTOP_SESSION_LIMIT && (
-          <p className="mt-3 text-sm text-gray-500">Showing your latest {DESKTOP_SESSION_LIMIT} sessions.</p>
-        )}
-        {/* Body metrics have their own page on desktop (/body). */}
-        <div className="mt-10 max-w-[680px]">{exerciseProgress}</div>
-      </div>
-    );
-  }
-
   return (
-    <div className="max-w-lg mx-auto p-4 lg:hidden">
-      {/* Header: on desktop the copy-a-week controls sit beside the title */}
-      <div className="lg:flex lg:items-center lg:justify-between lg:gap-4 lg:mb-6">
-      <h1 className="text-2xl font-bold mb-6 lg:mb-0 lg:text-3xl">History</h1>
-
-      {copyWeekControls}
+    <div className="max-w-[1360px] mx-auto p-4 lg:p-8">
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+        <h1 className="text-2xl lg:text-3xl font-bold">History</h1>
+        {copyWeekControls}
       </div>
-
-      {/* Desktop: body metrics and exercise progress on the left, recent workouts on the right */}
-      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-12 lg:items-start">
-      <div>
-
-      <BodyMetricsSection
-        entries={bodyMetrics.entries}
-        loading={bodyMetrics.loading}
-        saving={bodyMetrics.saving}
-        deletingId={bodyMetrics.deletingId}
-        onSave={bodyMetrics.save}
-        onDelete={bodyMetrics.remove}
+      <HistoryWorkspace
+        sessions={sessions}
+        definitions={definitions}
+        onSave={(id, update) => updateSessionSets(user!.uid, id, update)}
+        onDelete={(id) => deleteSession(user!.uid, id)}
+        onDeleteExercise={(id, setIds) => deleteSessionExercise(user!.uid, id, setIds)}
+        onAddExercise={(id, sets) => addExerciseAfterTheFact(user!.uid, id, sets)}
       />
-
-      {exerciseProgress}
-
-      </div>
-
-      <div>
-      {/* Session List */}
-      <h2 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-3">Recent Workouts</h2>
-
-      {sessions.length === 0 ? (
-        <div className="text-center py-12 text-gray-500">
-          No workouts yet. Complete a workout to see it here.
-        </div>
-      ) : (
-        <div className="space-y-2 lg:space-y-0">
-          {visibleSessions.map((session) => (
-            <div key={session.id} className="desk-flat bg-gray-900 rounded-xl border border-gray-800 flex items-stretch hover:bg-gray-800 lg:hover:bg-gray-900/60 transition">
-              <SessionSummary session={session} className="flex-1 p-4 lg:px-0" />
-              <CopySessionButton session={session} />
-            </div>
-          ))}
-          {sessions.length > SESSIONS_PAGE_SIZE && (
-            <button
-              onClick={() => setShowAllSessions((v) => !v)}
-              className="w-full py-3 text-indigo-400 text-sm hover:text-indigo-300 transition"
-            >
-              {showAllSessions
-                ? "Show less"
-                : `Show all ${sessions.length} workouts`}
-            </button>
-          )}
-        </div>
+      {sessions.length >= SESSION_LIMIT && (
+        <p className="mt-3 text-sm text-gray-500">Showing your latest {SESSION_LIMIT} sessions.</p>
       )}
+      <div className="mt-10 max-w-[680px]">
+        {exerciseProgress}
       </div>
-      </div>
-
     </div>
   );
 }

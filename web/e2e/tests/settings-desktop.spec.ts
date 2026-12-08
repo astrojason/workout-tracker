@@ -33,7 +33,7 @@ test.describe("desktop settings", () => {
   });
 
   test("points to the tabs that took over the rest", async ({ page }) => {
-    const moved = page.getByRole("region", { name: "Moved to the top bar" });
+    const moved = page.getByRole("region", { name: "Other pages" });
     for (const [name, href] of [["Programs", "/programs"], ["Exercise library", "/exercises"], ["Equipment and gym machines", "/equipment"], ["Body measurements", "/body"]]) {
       await expect(moved.getByRole("link", { name: new RegExp(name) })).toHaveAttribute("href", href);
     }

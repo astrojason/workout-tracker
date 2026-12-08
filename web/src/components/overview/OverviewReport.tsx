@@ -288,7 +288,7 @@ export function OverviewReport(props: OverviewReportProps) {
 
       <div className="flex flex-wrap gap-5">
         <Section title="Weekly volume" sub="Working sets, weight × reps" className="flex-[999_1_560px]">
-          <div className="px-5 py-4 overflow-x-auto">
+          <div className="px-5 py-4 relative overflow-x-auto">
             <svg viewBox="0 0 800 250" className="w-full min-w-[560px] block" role="img"
               aria-label={`Weekly volume over ${vols.length} weeks: ${vols.map((w) => fmt(w.volume)).join(", ")} lb`}>
               {[0, 0.25, 0.5, 0.75, 1].map((f) => (
@@ -368,7 +368,7 @@ export function OverviewReport(props: OverviewReportProps) {
         {overview.lifts.length === 0 ? (
           <p className="px-5 py-6 text-sm text-gray-500">No weighted working sets in this range.</p>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full text-sm tabular-nums">
               <thead>
                 <tr className="text-xs text-gray-400 bg-gray-800/40 text-left whitespace-nowrap">
@@ -430,7 +430,7 @@ export function OverviewReport(props: OverviewReportProps) {
           {overview.recent.length === 0 ? (
             <p className="px-5 py-6 text-sm text-gray-500">No sessions in this range.</p>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="relative overflow-x-auto">
               <table className="w-full text-sm tabular-nums">
                 <thead>
                   <tr className="text-xs text-gray-400 bg-gray-800/40 text-left whitespace-nowrap">
