@@ -68,7 +68,7 @@ export function WarmupRulesEditor({ rules, onSave, lifts, equipment }: Props) {
 
   const changed = [
     ...WARMUP_GROUPS.map(({ key }) => JSON.stringify(draft.groups[key]) !== JSON.stringify(rules.groups[key])),
-    draft.maxPct !== rules.maxPct, draft.restSeconds !== rules.restSeconds, draft.oncePerWorkout !== rules.oncePerWorkout,
+    draft.maxPct !== rules.maxPct, draft.minWorkWeight !== rules.minWorkWeight, draft.minStep !== rules.minStep, draft.restSeconds !== rules.restSeconds, draft.oncePerWorkout !== rules.oncePerWorkout,
   ].filter(Boolean).length;
 
   async function save() {
@@ -176,20 +176,8 @@ export function WarmupRulesEditor({ rules, onSave, lifts, equipment }: Props) {
                     <ol className="list-decimal pl-5 text-sm text-gray-300 space-y-0.5">
                       <li>The heaviest weight you own at or under that</li>
                       <li>Otherwise your next lighter weight, up to the limit</li>
-                      <li>Otherwise the work weight, for {g.fewerPct}% of the reps</li>
+                      <li>Otherwise no warm-up</li>
                     </ol>
-                  </div>
-                )}
-
-                {g.mode === "fewer" && (
-                  <div className="px-5 py-4">
-                    <div className="flex flex-wrap items-center gap-2.5 px-3 py-2 rounded-lg border border-gray-800">
-                      <span>One set at the same setup, for</span>
-                      <Stepper value={g.fewerPct} unit="%" downLabel={`Fewer ${title} warm-up reps`} upLabel={`More ${title} warm-up reps`}
-                        onDown={() => editGroup(key, (x) => { x.fewerPct = clamp(g.fewerPct - 10, 10, 90); })}
-                        onUp={() => editGroup(key, (x) => { x.fewerPct = clamp(g.fewerPct + 10, 10, 90); })} />
-                      <span>of the reps or time</span>
-                    </div>
                   </div>
                 )}
 
@@ -208,6 +196,18 @@ export function WarmupRulesEditor({ rules, onSave, lifts, equipment }: Props) {
                 <Stepper value={draft.maxPct} unit="%" downLabel="Lower the limit" upLabel="Raise the limit"
                   onDown={() => edit((d) => { d.maxPct = clamp(d.maxPct - 5, 50, 95); })}
                   onUp={() => edit((d) => { d.maxPct = clamp(d.maxPct + 5, 50, 95); })} />
+              </div>
+              <div className="py-3.5 flex flex-wrap items-center justify-between gap-3">
+                <div><div className="font-semibold">Smallest work weight that gets a warm-up</div><div className="text-sm text-gray-400">A lift lighter than this gets none.</div></div>
+                <Stepper value={draft.minWorkWeight} unit=" lb" width="w-16" downLabel="Lower the smallest work weight" upLabel="Raise the smallest work weight"
+                  onDown={() => edit((d) => { d.minWorkWeight = clamp(d.minWorkWeight - 5, 0, 200); })}
+                  onUp={() => edit((d) => { d.minWorkWeight = clamp(d.minWorkWeight + 5, 0, 200); })} />
+              </div>
+              <div className="py-3.5 flex flex-wrap items-center justify-between gap-3">
+                <div><div className="font-semibold">Smallest jump between sets</div><div className="text-sm text-gray-400">A warm-up step must be at least this much heavier than the one before, and this much lighter than the work set, or it&apos;s dropped.</div></div>
+                <Stepper value={draft.minStep} unit=" lb" width="w-16" downLabel="Lower the smallest jump" upLabel="Raise the smallest jump"
+                  onDown={() => edit((d) => { d.minStep = clamp(d.minStep - 5, 0, 50); })}
+                  onUp={() => edit((d) => { d.minStep = clamp(d.minStep + 5, 0, 50); })} />
               </div>
               <div className="py-3.5 flex flex-wrap items-center justify-between gap-3">
                 <div><div className="font-semibold">Rest after each warm-up set</div><div className="text-sm text-gray-400">Before the next warm-up set, and before the lift&apos;s first set.</div></div>
@@ -267,12 +267,10 @@ function PreviewRow({ exercise, equipmentText, rules, equipment }: { exercise: R
   const sets = rampWarmups([exercise], equipment, rules).filter((e) => e.phase === "warmup");
   const loaded = exercise.currentWeight > 0 && !exercise.isTimeBased;
   const work = loaded ? `${lb(exercise.currentWeight)} × ${exercise.repMin}` : exercise.isTimeBased ? `${exercise.repMin} s` : `${exercise.repMin} reps`;
-  const sameWeight = loaded && sets.length > 0 && sets.every((s) => s.currentWeight >= exercise.currentWeight);
   const bodyweight = isBodyweight(exercise, equipment);
   const note = exercise.warmup === "none" ? "This exercise is set to no warm-up"
     : bodyweight ? "No warm-up: it would be the same exercise"
-    : sets.length === 0 ? "No warm-up"
-    : sameWeight && rule.mode !== "fewer" ? "You own nothing lighter: the work weight for fewer reps"
+    : sets.length === 0 ? "No warm-up: nothing lighter that's worth a set"
     : null;
   return (
     <li className="px-5 py-3.5 flex flex-col gap-2">

@@ -28,13 +28,14 @@ test.describe("top bar", () => {
     await expect(nav.getByRole("link", { name: /^v\d/ })).toHaveAttribute("href", "/changelog");
   });
 
-  test("both bars have every section, in order", async ({ page }) => {
-    const sections = ["Home", "Programs", "Exercises", "History", "Body", "Equipment", "Settings"];
-    for (const size of [DESKTOP, PHONE]) {
+  test("the top bar has every section, the phone bar has the three that matter", async ({ page }) => {
+    const all = ["Home", "Programs", "Exercises", "History", "Body", "Equipment", "Settings"];
+    // On a phone, Programs, Exercises, Body and Equipment are reached from Settings.
+    for (const [size, sections] of [[DESKTOP, all], [PHONE, ["Home", "History", "Settings"]]] as const) {
       await page.setViewportSize(size);
       await page.goto("/test-preview/bottom-nav");
       const tabs = page.getByRole("navigation").getByRole("link").filter({ visible: true }).filter({ hasNotText: /^v\d|Workout Tracker/ });
-      await expect(tabs).toHaveText(sections, { useInnerText: true });
+      await expect(tabs).toHaveText([...sections], { useInnerText: true });
       for (const tab of await tabs.all()) {
         const box = (await tab.boundingBox())!;
         expect(box.x).toBeGreaterThanOrEqual(0);
@@ -90,13 +91,20 @@ test.describe("flat sections", () => {
 });
 
 test.describe("home layout", () => {
-  for (const [name, size] of [["desktop", DESKTOP], ["phone", PHONE]] as const) {
-    test(`Home shows the workout cards and the overview on a ${name}`, async ({ page }) => {
-      await page.setViewportSize(size);
-      await page.goto("/test-preview/home-layout");
-      for (const text of ["Banner placeholder", "Training placeholder", "Overview placeholder"]) {
-        await expect(page.getByText(text)).toBeVisible();
-      }
-    });
-  }
+  test("Home shows the workout cards and the overview on a desktop", async ({ page }) => {
+    await page.setViewportSize(DESKTOP);
+    await page.goto("/test-preview/home-layout");
+    for (const text of ["Banner placeholder", "Training placeholder", "Overview placeholder"]) {
+      await expect(page.getByText(text)).toBeVisible();
+    }
+  });
+
+  test("Home hides the overview on a phone", async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await page.goto("/test-preview/home-layout");
+    for (const text of ["Banner placeholder", "Training placeholder"]) {
+      await expect(page.getByText(text)).toBeVisible();
+    }
+    await expect(page.getByText("Overview placeholder")).toBeHidden();
+  });
 });

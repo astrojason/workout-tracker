@@ -1,0 +1,36 @@
+// On a phone the bottom bar keeps Home, History and Settings; Programs, Exercises, Body and
+// Equipment live in Settings. On desktop the top bar still has every tab.
+import { expect, test } from "@playwright/test";
+
+const MOVED = ["Programs", "Exercises", "Body", "Equipment"];
+
+test("phone footer has only Home, History and Settings", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/history");
+  const nav = page.getByRole("navigation");
+  for (const name of ["Home", "History", "Settings"]) await expect(nav.getByRole("link", { name })).toBeVisible();
+  for (const name of MOVED) await expect(nav.getByRole("link", { name })).toBeHidden();
+});
+
+test("Settings links to the pages that left the footer", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/test-preview/settings-desktop");
+  await page.locator("main[data-hydrated]").waitFor();
+  const other = page.locator("#moved");
+  for (const [title, href] of [["Programs", "/programs"], ["Exercise library", "/exercises"], ["Body measurements", "/body"], ["Equipment and gym machines", "/equipment"]]) {
+    await expect(other.getByRole("link", { name: new RegExp(title) })).toHaveAttribute("href", href);
+  }
+});
+
+test("Settings stays highlighted on a phone while on a page that moved into it", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/equipment");
+  await expect(page.getByRole("navigation").getByRole("link", { name: "Settings" })).toHaveClass(/text-indigo-400/);
+});
+
+test("desktop top bar still has every tab", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  const nav = page.getByRole("navigation");
+  for (const name of ["Home", ...MOVED, "History", "Settings"]) await expect(nav.getByRole("link", { name })).toBeVisible();
+});

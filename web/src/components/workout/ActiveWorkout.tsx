@@ -2,6 +2,7 @@
 
 import { variantLabel } from "@/lib/workout-variants";
 import { useState, useEffect } from "react";
+import { useNumberInput } from "@/hooks/useNumberInput";
 import type { ActiveSession, ResolvedExercise, UserEquipmentConfig } from "@/lib/types";
 import { isTimeBased, formatTimeValue } from "@/lib/types";
 import { DEFAULT_EQUIPMENT_CONFIG, getEquipmentDisplay, nearestPowerBlock, stepPowerBlock } from "@/lib/equipment-calculator";
@@ -35,7 +36,9 @@ function SetsEditor({ currentSets, completedSets, onSave, onCancel }: {
   onCancel: () => void;
 }) {
   const minSets = Math.max(1, completedSets + 1);
-  const [sets, setSets] = useState(Math.max(currentSets, minSets));
+  const { text: setsText, value: setsValue, setText: setSetsText, setValue: setSetsValue } = useNumberInput(Math.max(currentSets, minSets), { integer: true });
+  const sets = Math.max(minSets, setsValue);
+  const setSets = setSetsValue;
 
   return (
     <div className="fixed inset-0 bg-black/70 z-50 flex items-end sm:items-center justify-center">
@@ -50,8 +53,9 @@ function SetsEditor({ currentSets, completedSets, onSave, onCancel }: {
           </button>
           <input
             type="number"
-            value={sets}
-            onChange={(e) => setSets(Math.max(minSets, parseInt(e.target.value) || minSets))}
+            value={setsText}
+            onChange={(e) => setSetsText(e.target.value)}
+            onBlur={() => setSets(sets)}
             className="w-20 bg-gray-800 rounded-xl px-2 py-1 text-4xl font-bold text-center font-mono border border-gray-700 focus:border-indigo-500 outline-none"
           />
           <button
@@ -90,8 +94,9 @@ function AddSetDialog({ exercise, equipmentConfig, weight, initialReps, showWeig
   onCancel: () => void;
 }) {
   const timed = isTimeBased(exercise);
-  const [reps, setReps] = useState(initialReps ?? (exercise.repMax.type === "count" ? exercise.repMax.value : exercise.repMin));
-  const [setWeight, setSetWeight] = useState(weight);
+  const { text: repsText, value: repsValue, setText: setRepsText } = useNumberInput(initialReps ?? (exercise.repMax.type === "count" ? exercise.repMax.value : exercise.repMin), { integer: true });
+  const reps = Math.max(1, repsValue);
+  const { text: weightText, value: setWeight, setText: setWeightText } = useNumberInput(weight);
   const missing = showWeight && isWeighted(exercise, equipmentConfig) && setWeight <= 0;
 
   return (
@@ -104,8 +109,8 @@ function AddSetDialog({ exercise, equipmentConfig, weight, initialReps, showWeig
           <input
             type="number"
             min={1}
-            value={reps}
-            onChange={(e) => setReps(Math.max(1, parseInt(e.target.value) || 1))}
+            value={repsText}
+            onChange={(e) => setRepsText(e.target.value)}
             className="input-field w-full"
           />
         </label>
@@ -116,8 +121,8 @@ function AddSetDialog({ exercise, equipmentConfig, weight, initialReps, showWeig
               type="number"
               min={0}
               step="any"
-              value={setWeight}
-              onChange={(e) => setSetWeight(Math.max(0, parseFloat(e.target.value) || 0))}
+              value={weightText}
+              onChange={(e) => setWeightText(e.target.value)}
               className="input-field w-full"
             />
           </label>

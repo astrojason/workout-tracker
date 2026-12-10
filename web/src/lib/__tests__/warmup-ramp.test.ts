@@ -47,11 +47,6 @@ describe("rampWarmups", () => {
   it("never loads a warm-up at or above the work weight, or above 85% of it, whatever the work weight", () => {
     for (const w of [50, 65, 95, 105, 135, 155, 185, 225, 315, 405]) {
       const ramp = rampWarmups([sheetWarmup(), work({ currentWeight: w })]).filter((e) => e.phase === "warmup");
-      // With no lighter load to use, the only warm-up is one half-reps set at the work weight.
-      if (ramp.length === 1 && ramp[0].currentWeight === w) {
-        expect(ramp[0].repMin).toBeLessThan(6);
-        continue;
-      }
       for (const step of ramp) {
         expect(step.currentWeight).toBeLessThan(w);
         expect(step.currentWeight).toBeLessThanOrEqual(w * 0.85 + 1e-9);
@@ -67,14 +62,24 @@ describe("rampWarmups", () => {
     }
   });
 
-  it("keeps one light set when the work weight is about the bar (no lighter load to ramp)", () => {
+  it("drops the warm-up when the work weight is about the bar: a set at the work weight is not a warm-up", () => {
     const result = rampWarmups([sheetWarmup(), work({ currentWeight: 45 })]);
-    const warmups = result.filter((e) => e.phase === "warmup");
-    expect(warmups).toHaveLength(1);
-    expect(warmups[0].currentWeight).toBe(45);
-    expect(warmups[0].sets).toBe(1);
-    expect(warmups[0].repMin).toBeLessThan(6);
-    expect(result[result.length - 1].id).toBe("main");
+    expect(result.map((e) => e.id)).toEqual(["main"]);
+  });
+
+  it("never leaves a warm-up at the work weight, whatever the work weight", () => {
+    for (const w of [0, 5, 15, 25, 45, 50, 55, 65]) {
+      const result = rampWarmups([sheetWarmup(), work({ currentWeight: w })]);
+      for (const step of result.filter((e) => e.phase === "warmup" && e.id !== "wu")) expect(step.currentWeight).toBeLessThan(w);
+    }
+  });
+
+  it("gives no warm-up to a light lift (under the work-weight floor), and skips steps that are tiny jumps", () => {
+    expect(rampWarmups([work({ equipmentType: "dumbbell", currentWeight: 15 })]).map((e) => e.phase)).toEqual(["main"]);
+    // 95 lb: 45 → 55 would be a 10 lb jump, but 40% of 95 rounds to 35 (under the bar) and 80% leaves under 10 lb to the work set
+    const weights = rampWarmups([work({ currentWeight: 95 })]).filter((e) => e.phase === "warmup").map((e) => e.currentWeight);
+    for (let i = 0; i < weights.length; i++) expect(weights[i] - (weights[i - 1] ?? 0)).toBeGreaterThanOrEqual(10);
+    expect(95 - weights[weights.length - 1]).toBeGreaterThanOrEqual(10);
   });
 
   it("gives ramp steps no progression, so a warm-up can never change a weight", () => {
@@ -120,12 +125,41 @@ describe("rampWarmups", () => {
     expect(result[result.length - 1].id).toBe("main");
   });
 
-  it("caps a non-ramped warm-up (e.g. kettlebell) so it never exceeds the work weight", () => {
+  it("drops a non-ramped warm-up row (e.g. kettlebell) that is at or above the work weight", () => {
     const result = rampWarmups([
       sheetWarmup({ equipmentType: "kettlebell", currentWeight: 45, weight: 45 }),
       work({ equipmentType: "kettlebell", currentWeight: 25 }),
     ]);
-    expect(result.find((e) => e.id === "wu")!.currentWeight).toBe(25);
+    expect(result.find((e) => e.id === "wu")).toBeUndefined();
+  });
+
+  it("keeps a non-ramped warm-up row that is lighter than the work weight", () => {
+    const result = rampWarmups([
+      sheetWarmup({ equipmentType: "kettlebell", currentWeight: 15, weight: 15 }),
+      work({ equipmentType: "kettlebell", currentWeight: 35 }),
+    ]);
+    expect(result.find((e) => e.id === "wu")!.currentWeight).toBe(15);
+  });
+
+  describe("a program's own warm-up row on fixed-weight equipment uses only what you own", () => {
+    const bells = (kettlebells: number[]) => ({ ...DEFAULT_EQUIPMENT_CONFIG, kettlebells });
+    const kbRow = (w: number) => sheetWarmup({ equipmentType: "kettlebell", currentWeight: w, weight: w });
+    const kbWork = (w: number) => work({ equipmentType: "kettlebell", currentWeight: w });
+
+    it("rounds a row down to the heaviest bell you own under it", () => {
+      const result = rampWarmups([kbRow(25), kbWork(35)], bells([15, 35]));
+      expect(result.find((e) => e.id === "wu")!.currentWeight).toBe(15);
+    });
+
+    it("drops the row when you own no lighter bell", () => {
+      const result = rampWarmups([kbRow(25), kbWork(35)], bells([35]));
+      expect(result.map((e) => e.id)).toEqual(["main"]);
+    });
+
+    it("keeps a row that is already a bell you own", () => {
+      const result = rampWarmups([kbRow(15), kbWork(35)], bells([15, 35]));
+      expect(result.find((e) => e.id === "wu")!.currentWeight).toBe(15);
+    });
   });
 
   it("keeps the sheet warm-up as is when the work weight isn't set yet", () => {
@@ -166,12 +200,11 @@ describe("rampWarmups", () => {
           expect(wu, e.name).toEqual([]);
           continue;
         }
-        expect(wu.length, e.name).toBeGreaterThanOrEqual(1);
         for (const step of wu) {
           expect(step.definitionId).toBe(e.definitionId);
           expect(step.progressionRule).toBe("none");
           expect(step.sets).toBe(1);
-          if (e.currentWeight > 0) expect(step.currentWeight).toBeLessThanOrEqual(e.currentWeight);
+          if (e.currentWeight > 0) expect(step.currentWeight).toBeLessThan(e.currentWeight);
         }
       }
     });
@@ -186,14 +219,15 @@ describe("rampWarmups", () => {
       const bells = (kettlebells: number[]) => ({ ...DEFAULT_EQUIPMENT_CONFIG, kettlebells });
       const kb = (w: number) => ex({ id: "kb", definitionId: "kb", equipmentType: "kettlebell", currentWeight: w, repMin: 10 });
 
-      it("uses your lightest bell when none is as light as half", () => {
-        // Half of 15 is 7.5, and there's no 5 lb bell: the 10 is the lighter bell you have.
-        expect(warmupsBefore(rampWarmups([kb(15)], bells([10, 15, 25])), "kb").map((e) => e.currentWeight)).toEqual([10]);
+      it("uses the heaviest bell you own at or under half, and none when that jump is tiny", () => {
+        // Half of 35 is 17.5: the 15.
+        expect(warmupsBefore(rampWarmups([kb(35)], bells([10, 15, 35])), "kb").map((e) => e.currentWeight)).toEqual([15]);
+        // 25 → 15 is a 10 lb jump (enough); 15 → 10 is only 5, so no warm-up.
+        expect(warmupsBefore(rampWarmups([kb(15)], bells([10, 15, 25])), "kb")).toEqual([]);
       });
 
-      it("does the work bell for fewer reps when you have nothing lighter", () => {
-        const wu = warmupsBefore(rampWarmups([kb(15)], bells([15, 25])), "kb");
-        expect(wu.map((e) => [e.currentWeight, e.repMin])).toEqual([[15, 5]]);
+      it("gives no warm-up when you own nothing lighter", () => {
+        expect(warmupsBefore(rampWarmups([kb(15)], bells([15, 25])), "kb")).toEqual([]);
       });
 
       it("never warms up with a bell you don't own", () => {
@@ -207,13 +241,28 @@ describe("rampWarmups", () => {
       expect(warmupsBefore(result, "m").map((e) => e.currentWeight)).toEqual([70]);
     });
 
-    it("does an unloaded or time-based exercise at the same setup with about half the reps/time", () => {
+    it("gives an unloaded or time-based exercise no warm-up: it would be the same weight", () => {
       const result = rampWarmups([
         ex({ id: "bw", definitionId: "bw", equipmentType: "band", currentWeight: 0, repMin: 10 }),
-        ex({ id: "plank", definitionId: "plank", equipmentType: "other", isTimeBased: true, currentWeight: 0, repMin: 60, repMax: { type: "count", value: 60 } }),
+        ex({ id: "plank", definitionId: "plank", equipmentType: "gripper", isTimeBased: true, currentWeight: 0, repMin: 60, repMax: { type: "count", value: 60 } }),
       ]);
-      expect(warmupsBefore(result, "bw")[0].repMin).toBe(5);
-      expect(warmupsBefore(result, "plank")[0].repMin).toBe(30);
+      expect(result.map((e) => e.id)).toEqual(["bw", "plank"]);
+    });
+
+    describe("pull-up assist", () => {
+      const pull = (bands: number) => ex({ id: "pull", definitionId: "pull", equipmentType: "assisted_pullup", currentWeight: bands, repMin: 6 });
+      const config = { ...DEFAULT_EQUIPMENT_CONFIG, assistedPullupBands: 4 };
+
+      it("warms up on more bands than the work set, easiest last-but-one", () => {
+        const wu = warmupsBefore(rampWarmups([pull(1)], config), "pull");
+        expect(wu.map((e) => e.currentWeight)).toEqual([3, 2]);
+        expect(wu.every((e) => e.repMin === 6 && e.progressionRule === "none")).toBe(true);
+      });
+
+      it("never uses more bands than you own", () => {
+        expect(warmupsBefore(rampWarmups([pull(3)], config), "pull").map((e) => e.currentWeight)).toEqual([4]);
+        expect(warmupsBefore(rampWarmups([pull(4)], config), "pull")).toEqual([]);
+      });
     });
 
     it("gives a bodyweight exercise no warm-up, since it would be the same exercise", () => {
@@ -238,8 +287,8 @@ describe("rampWarmups", () => {
     });
 
     it("never makes a warm-up AMRAP or to failure", () => {
-      const result = rampWarmups([ex({ id: "bw", definitionId: "bw", equipmentType: "band", currentWeight: 0, repMax: { type: "failure" }, lastSetAmrap: true })]);
-      const wu = warmupsBefore(result, "bw")[0];
+      const result = rampWarmups([ex({ id: "bench", definitionId: "bench", currentWeight: 200, repMax: { type: "failure" }, lastSetAmrap: true })]);
+      const wu = warmupsBefore(result, "bench")[0];
       expect(wu.repMax.type).toBe("count");
       expect(wu.lastSetAmrap).toBeUndefined();
     });

@@ -7,6 +7,25 @@ export type ChangelogEntry = {
 // Newest first. Add an entry here whenever package.json's version is bumped.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.61.1',
+    date: '2026-12-10',
+    changes: [
+      "Fixed: a program's own warm-up for a kettlebell or other fixed-weight exercise could call for a weight you don't own. It now rounds down to the heaviest one you own, or is dropped if there isn't one.",
+    ],
+  },
+  {
+    version: '1.61.0',
+    date: '2026-12-10',
+    changes: [
+      'A warm-up is never at the same weight as the work set any more: with nothing lighter to use there is no warm-up. The old "Fewer reps" warm-up rule is now "None".',
+      'Warm-ups have a floor: no warm-up for a very light lift, and no tiny steps. Both limits are in Settings → Warm-ups (smallest work weight, smallest jump).',
+      'Pull-up assist warms up on more bands than the work set (up to the bands you own).',
+      'Fixed: clearing a weight, reps or sets field no longer leaves a 0 in front of what you type next.',
+      'On a phone the bottom bar is Home, History and Settings; Programs, Exercises, Body and Equipment are linked from Settings.',
+      'Home hides the overview on a phone.',
+    ],
+  },
+  {
     version: '1.60.0',
     date: '2026-12-07',
     changes: [

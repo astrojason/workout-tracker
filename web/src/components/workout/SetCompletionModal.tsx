@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useNumberInput } from "@/hooks/useNumberInput";
 import type { ResolvedExercise } from "@/lib/types";
 import { isTimeBased } from "@/lib/types";
 import { getPowerBlockInstructions } from "@/lib/equipment-calculator";
@@ -19,8 +20,8 @@ export function SetCompletionModal({
   exercise, setNumber, targetWeight, weighted = false, initialReps, onSave, onCancel,
 }: SetCompletionModalProps) {
   const defaultReps = initialReps ?? (exercise.repMax.type === "count" ? exercise.repMax.value : exercise.repMin);
-  const [reps, setReps] = useState(defaultReps);
-  const [weight, setWeight] = useState(targetWeight);
+  const { text: repsText, value: reps, setText: setRepsText, setValue: setReps } = useNumberInput(defaultReps, { integer: true });
+  const { text: weightText, value: weight, setText: setWeightText } = useNumberInput(targetWeight);
   const [failed, setFailed] = useState(false);
   // An AMRAP set is meant to be hard by design, so it isn't rated: it's always recorded as hard.
   const isAmrap = exercise.repMax.type === "failure" || (exercise.lastSetAmrap === true && setNumber === exercise.sets);
@@ -60,8 +61,8 @@ export function SetCompletionModal({
             <input
               id="modal-reps-input"
               type="number"
-              value={reps}
-              onChange={(e) => setReps(Math.max(0, parseInt(e.target.value) || 0))}
+              value={repsText}
+              onChange={(e) => setRepsText(e.target.value)}
               className="w-24 bg-gray-800 rounded-xl px-2 py-1 text-4xl font-bold text-center font-mono border border-gray-700 focus:border-indigo-500 outline-none"
             />
             <button
@@ -82,8 +83,8 @@ export function SetCompletionModal({
             <input
               id="modal-weight-input"
               type="number"
-              value={weight}
-              onChange={(e) => setWeight(parseFloat(e.target.value) || 0)}
+              value={weightText}
+              onChange={(e) => setWeightText(e.target.value)}
               step={isPowerBlock ? "any" : isAssistedPullup ? "1" : "2.5"}
               className="w-full bg-gray-800 rounded-xl px-4 py-3 text-xl font-bold text-center border border-gray-700 focus:border-indigo-500 outline-none"
             />

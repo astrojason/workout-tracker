@@ -24,13 +24,13 @@ import { DEFAULT_WARMUP_RULES, isBodyweight, warmupGroup, type WarmupGroupRule, 
 //   - weights round DOWN to something the equipment can load
 //   - weights strictly increase; a step that duplicates or doesn't exceed the one before is dropped
 //   - warm-up steps carry no progression and are never AMRAP, so they can't change a stored weight
-//   - when there's no lighter load to use (work weight is about the bar, bands,
-//     time-based, no weight set yet), the warm-up is one set at the same setup with fewer reps
-//     or time (the rule's share, half by default)
+//   - a warm-up is never at the work weight: when there's no lighter load to use (work weight is
+//     about the bar, bands, time-based, no weight set yet) or the steps would be tiny (under the
+//     rules' minimum step, or a work weight under the minimum), there is no warm-up
+//   - pull-up assist is the opposite way round: more bands is easier, so it warms up on more bands
 // Which sets, how heavy and how long to rest come from the user's warm-up rules (warmup-rules.ts):
-// one rule per equipment group, plus the limit and rest shared by all. The defaults are what the
-// app always did: a ramp for bars and the PowerBlock, one lighter set for fixed weights, and
-// fewer reps where there's no load to lighten.
+// one rule per equipment group, plus the limit and rest shared by all. The defaults: a ramp for
+// bars and the PowerBlock, one lighter set for fixed weights, and none where there's no load to lighten.
 
 type Step = { weight: number; reps: number };
 
@@ -60,9 +60,8 @@ function floorLoad(e: ResolvedExercise, limit: number, config?: UserEquipmentCon
   return [...loads].reverse().find((l) => l > 0 && l <= limit + 1e-9) ?? null;
 }
 
-const fewerReps = (e: ResolvedExercise, pct: number) => Math.max(1, Math.ceil((e.repMin * pct) / 100));
-
 function rampSteps(e: ResolvedExercise, workWeight: number, rule: WarmupGroupRule, rules: WarmupRules, config?: UserEquipmentConfig): Step[] {
+  if (workWeight < rules.minWorkWeight) return [];
   const empty = rule.emptyBar ? emptyWeight(e, config) : null;
   const candidates: Step[] = [
     ...(empty !== null ? [{ weight: empty, reps: rule.emptyBarReps }] : []),
@@ -76,31 +75,45 @@ function rampSteps(e: ResolvedExercise, workWeight: number, rule: WarmupGroupRul
     const previous = steps.length > 0 ? steps[steps.length - 1].weight : 0;
     if (c.weight <= previous) continue;
     if (c.weight >= workWeight || c.weight > (workWeight * rules.maxPct) / 100 + 1e-9) continue;
+    // Floor: a step barely heavier than the one before is not worth a set.
+    if (steps.length > 0 && c.weight - previous < rules.minStep - 1e-9) continue;
     steps.push(c);
   }
+  // The heaviest step must also be a real jump below the work set.
+  while (steps.length > 0 && workWeight - steps[steps.length - 1].weight < rules.minStep - 1e-9) steps.pop();
   return steps;
 }
 
 // One lighter set, always on a weight the equipment has: about the rule's share of the work
 // weight, or failing that the heaviest you have under the limit. Null when nothing is lighter.
 function singleStep(work: ResolvedExercise, rule: WarmupGroupRule, rules: WarmupRules, config?: UserEquipmentConfig): Step | null {
+  if (work.currentWeight < rules.minWorkWeight) return null;
   const weight = floorLoad(work, (work.currentWeight * rule.singlePct) / 100, config)
     ?? floorLoad(work, (work.currentWeight * rules.maxPct) / 100, config);
-  return weight !== null && weight < work.currentWeight ? { weight, reps: work.repMin } : null;
+  return weight !== null && work.currentWeight - weight >= rules.minStep - 1e-9 ? { weight, reps: work.repMin } : null;
 }
 
-// The generated warm-up for one working exercise. With nothing lighter to use, it's the work
-// weight for fewer reps (or time).
+// Pull-up assist: the weight is a number of bands, and MORE bands is easier. The warm-up uses two
+// and one more bands than the work set, as many as you own.
+function assistedSteps(work: ResolvedExercise, config?: UserEquipmentConfig): Step[] {
+  const owned = (config ?? DEFAULT_EQUIPMENT_CONFIG).assistedPullupBands;
+  return [2, 1]
+    .map((extra) => Math.min(owned, work.currentWeight + extra))
+    .filter((bands, i, all) => bands > work.currentWeight && all.indexOf(bands) === i)
+    .map((bands) => ({ weight: bands, reps: work.repMin }));
+}
+
+// The generated warm-up for one working exercise. With nothing lighter to use there is no
+// warm-up: a set at the work weight is just the work again.
 function stepsFor(work: ResolvedExercise, rules: WarmupRules, config?: UserEquipmentConfig): Step[] {
+  if (work.equipmentType === "assisted_pullup" && !work.isTimeBased) return assistedSteps(work, config);
   if (isBodyweight(work, config)) return [];
-  const rule = rules.groups[warmupGroup(work, config)];
-  if (rule.mode === "none") return [];
-  const fallback = [{ weight: work.currentWeight, reps: fewerReps(work, rule.fewerPct) }];
-  if (warmupGroup(work, config) === "unloaded" || rule.mode === "fewer") return fallback;
-  const steps = rule.mode === "ramp"
+  const group = warmupGroup(work, config);
+  const rule = rules.groups[group];
+  if (rule.mode === "none" || group === "unloaded") return [];
+  return rule.mode === "ramp"
     ? rampSteps(work, work.currentWeight, rule, rules, config)
     : [singleStep(work, rule, rules, config)].filter((s): s is Step => s !== null);
-  return steps.length > 0 ? steps : fallback;
 }
 
 function toWarmups(base: ResolvedExercise, steps: Step[], idPrefix: string, restSeconds: number, lastRestAfter: false | number | undefined): ResolvedExercise[] {
@@ -168,13 +181,20 @@ export function rampWarmups(exercises: ResolvedExercise[], config?: UserEquipmen
     if (work && isBodyweight(work, config) && e.currentWeight >= work.currentWeight) continue;
     if (!work || work.currentWeight <= 0 || !rule) {
       result.push(e);
+    } else if (work.equipmentType === "assisted_pullup" && !work.isTimeBased) {
+      if (rampedLifts.has(e.definitionId)) continue;
+      rampedLifts.add(e.definitionId);
+      result.push(...toWarmups(e, assistedSteps(work, config), "ramp", rules.restSeconds, e.restAfter));
     } else if (rule.mode === "ramp" && warmupGroup(work, config) !== "unloaded") {
       if (rampedLifts.has(e.definitionId)) continue; // folded into the lift's single ramp
       rampedLifts.add(e.definitionId);
-      const steps = rampSteps(e, work.currentWeight, rule, rules, config);
-      result.push(...toWarmups(e, steps.length > 0 ? steps : [{ weight: work.currentWeight, reps: fewerReps(work, rule.fewerPct) }], "ramp", rules.restSeconds, e.restAfter));
+      result.push(...toWarmups(e, rampSteps(e, work.currentWeight, rule, rules, config), "ramp", rules.restSeconds, e.restAfter));
     } else {
-      result.push(e.currentWeight > work.currentWeight ? { ...e, currentWeight: work.currentWeight } : e);
+      // A lighter row from the program stays, on a weight the equipment makes (rounded down to the
+      // heaviest you own at or under it). A row at or above the work weight is not a warm-up, and
+      // one with nothing you own under it can't be done (an unloaded row, at 0, has nothing to snap): both are dropped.
+      const weight = e.currentWeight >= work.currentWeight ? null : e.currentWeight <= 0 ? 0 : floorLoad(e, e.currentWeight, config);
+      if (weight !== null && weight < work.currentWeight) result.push(weight === e.currentWeight ? e : { ...e, currentWeight: weight, weight: e.weight === undefined ? undefined : weight });
     }
   }
   return result.map((e, i) => ({ ...e, order: i + 1 }));

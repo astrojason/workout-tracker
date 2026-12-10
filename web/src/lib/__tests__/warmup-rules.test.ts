@@ -57,7 +57,10 @@ describe("rampWarmups with rules", () => {
 
   it("ramps a plate-loaded item from its empty weight", () => {
     const fitarc = ex({ name: "FitArc Row", equipmentType: "machine", equipmentItemId: "fitarc", currentWeight: 25 });
-    expect(warmups(rampWarmups([fitarc], config)).map((e) => e.currentWeight)).toEqual([5, 10, 15, 20]);
+    // 10 and 20 lb would be 5 lb jumps, under the 10 lb floor
+    expect(warmups(rampWarmups([fitarc], config)).map((e) => e.currentWeight)).toEqual([5, 15]);
+    const loose = rules((x) => { x.minStep = 0; });
+    expect(warmups(rampWarmups([fitarc], config, loose)).map((e) => e.currentWeight)).toEqual([5, 10, 15, 20]);
   });
 
   it("skips warm-ups for a group set to None", () => {
@@ -65,10 +68,18 @@ describe("rampWarmups with rules", () => {
     expect(warmups(rampWarmups([ex({ equipmentType: "kettlebell", currentWeight: 35 })], config, r))).toEqual([]);
   });
 
-  it("uses your share of the reps for Fewer reps", () => {
-    const r = rules((x) => { x.groups.unloaded.fewerPct = 30; });
-    const pullApart = ex({ equipmentType: "band", currentWeight: 0, repMin: 10 });
-    expect(warmups(rampWarmups([pullApart], config, r)).map((e) => e.repMin)).toEqual([3]);
+  it("turns a saved Fewer reps rule into None, since it was a warm-up at the work weight", () => {
+    const saved = JSON.parse(JSON.stringify(DEFAULT_WARMUP_RULES));
+    saved.groups.unloaded.mode = "fewer";
+    saved.groups.fixed.mode = "fewer";
+    const n = normalizeWarmupRules(saved);
+    expect(n.groups.unloaded.mode).toBe("none");
+    expect(n.groups.fixed.mode).toBe("none");
+  });
+
+  it("skips a lift under your smallest work weight", () => {
+    const r = rules((x) => { x.minWorkWeight = 100; });
+    expect(warmups(rampWarmups([ex({ currentWeight: 95 })], config, r))).toEqual([]);
   });
 
   it("uses your percentage for One lighter set, on a bell you own", () => {

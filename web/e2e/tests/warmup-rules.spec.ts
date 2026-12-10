@@ -16,8 +16,8 @@ test.describe("warm-up rules", () => {
   test("previews each lift's warm-up from the saved rules", async ({ page }) => {
     await expect(lift(page, "Back Squat")).toContainText("45 lb× 8");
     await expect(lift(page, "Back Squat")).toContainText("145 lb× 2"); // 80% of 185 is 148: your plates make 145
-    // A 15 lb kettlebell with nothing lighter: the work bell for fewer reps.
-    await expect(lift(page, "KB Swing")).toContainText("You own nothing lighter");
+    // A 15 lb kettlebell with nothing lighter: no warm-up, since one at 15 lb is the work again.
+    await expect(lift(page, "KB Swing")).toContainText("No warm-up");
     await expect(lift(page, "KB Swing")).not.toContainText(/(^|[^\d.])5 lb×/);
   });
 

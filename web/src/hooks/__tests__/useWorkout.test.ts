@@ -1245,7 +1245,7 @@ describe("useWorkout", () => {
     ]);
   });
 
-  it("startWorkout keeps one half-reps warm-up set when the work weight is just the bar", async () => {
+  it("startWorkout drops the warm-up when the work weight is just the bar", async () => {
     const warmup = makeExercise({ id: "wu", order: 1, phase: "warmup", sets: 1, repMin: 10, restSeconds: 0, equipmentType: "barbell_45", currentWeight: 45, weight: 45, definitionId: "def-bench", name: "Flat Bench Press" });
     const main = makeExercise({ id: "main", order: 2, phase: "main", sets: 3, restSeconds: 0, equipmentType: "barbell_45", currentWeight: 45, definitionId: "def-bench", name: "Flat Bench Press" });
     const workout = makeWorkout({ exercises: [warmup, main] });
@@ -1253,8 +1253,7 @@ describe("useWorkout", () => {
     await act(async () => { await result.current.startWorkout(workout, getDefinitions()); });
 
     const exercises = result.current.session!.workout.exercises;
-    expect(exercises.map((e) => e.phase)).toEqual(["warmup", "main"]);
-    expect(exercises[0]).toMatchObject({ sets: 1, currentWeight: 45, repMin: 4 });
+    expect(exercises.map((e) => e.phase)).toEqual(["main"]);
   });
 
   it("startWorkout adds warm-up sets before an exercise with no warm-up row, unless it's marked skipWarmup", async () => {
