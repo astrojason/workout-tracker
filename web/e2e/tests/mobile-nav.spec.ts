@@ -44,3 +44,20 @@ test("phone tabs share the bar's width equally", async ({ page }) => {
   expect(Math.max(...widths) - Math.min(...widths)).toBeLessThan(2);
   expect(widths[0]).toBeGreaterThan(90);
 });
+
+test("phone tabs are centred in thirds and the version stays inside the screen edge", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/history");
+  const nav = page.getByRole("navigation");
+  const centres: number[] = [];
+  for (const name of ["Home", "History", "Settings"]) {
+    const box = (await nav.getByRole("link", { name }).boundingBox())!;
+    centres.push(box.x + box.width / 2);
+  }
+  // The three tabs split the bar: centres a sixth, half and five sixths across.
+  expect(Math.abs(centres[0] - 390 / 6)).toBeLessThan(8);
+  expect(Math.abs(centres[1] - 390 / 2)).toBeLessThan(8);
+  expect(Math.abs(centres[2] - (390 * 5) / 6)).toBeLessThan(8);
+  const version = (await nav.getByRole("link", { name: /^v\d/ }).boundingBox())!;
+  expect(version.x + version.width).toBeLessThanOrEqual(390 - 6);
+});

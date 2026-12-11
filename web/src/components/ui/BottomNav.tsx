@@ -60,7 +60,7 @@ export function BottomNav({ active, email }: { active: ActiveTab; email?: string
         </div>
         <div className="hidden lg:block lg:flex-1" />
         {email && <span className="hidden lg:inline text-xs text-gray-500">{email}</span>}
-        <Link href="/changelog" className="text-[10px] text-gray-600 hover:text-gray-400 lg:text-xs">
+        <Link href="/changelog" className="absolute right-3 top-0.5 text-[10px] text-gray-600 hover:text-gray-400 lg:static lg:text-xs">
           v{APP_VERSION}
         </Link>
       </div>
