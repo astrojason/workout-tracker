@@ -9,12 +9,12 @@ const DESKTOP_ONLY: ActiveTab[] = ["programs", "exercises", "body", "equipment"]
 // app name and signed-in email on desktop (lg, 1024px+). globals.css reserves its height.
 export function BottomNav({ active, email }: { active: ActiveTab; email?: string | null }) {
   const cls = (tab: ActiveTab) =>
-    `flex flex-col items-center lg:flex-row lg:gap-2 lg:px-3 lg:py-2 lg:rounded-lg ${
+    `flex flex-col items-center flex-1 lg:flex-none lg:flex-row lg:gap-2 lg:px-3 lg:py-2 lg:rounded-lg ${
       active === tab ? "text-indigo-400 lg:bg-gray-800" : "text-gray-500 hover:text-gray-300"
     }`;
   // Programs, Exercises, Body and Equipment are in Settings on phones; Settings stays lit on them.
   const settingsCls = active && DESKTOP_ONLY.includes(active)
-    ? "flex flex-col items-center lg:flex-row lg:gap-2 lg:px-3 lg:py-2 lg:rounded-lg text-indigo-400 lg:text-gray-500 lg:hover:text-gray-300"
+    ? "flex flex-col items-center flex-1 lg:flex-none lg:flex-row lg:gap-2 lg:px-3 lg:py-2 lg:rounded-lg text-indigo-400 lg:text-gray-500 lg:hover:text-gray-300"
     : cls("settings");
   const desktopOnly = (tab: ActiveTab) => cls(tab).replace("flex flex-col", "hidden lg:flex flex-col");
   const label = "text-[10px] mt-0.5 lg:text-sm lg:font-semibold lg:mt-0";

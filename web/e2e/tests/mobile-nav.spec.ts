@@ -34,3 +34,13 @@ test("desktop top bar still has every tab", async ({ page }) => {
   const nav = page.getByRole("navigation");
   for (const name of ["Home", ...MOVED, "History", "Settings"]) await expect(nav.getByRole("link", { name })).toBeVisible();
 });
+
+test("phone tabs share the bar's width equally", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/history");
+  const nav = page.getByRole("navigation");
+  const widths: number[] = [];
+  for (const name of ["Home", "History", "Settings"]) widths.push((await nav.getByRole("link", { name }).boundingBox())!.width);
+  expect(Math.max(...widths) - Math.min(...widths)).toBeLessThan(2);
+  expect(widths[0]).toBeGreaterThan(90);
+});
