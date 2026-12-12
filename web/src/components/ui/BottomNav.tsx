@@ -5,7 +5,7 @@ type ActiveTab = "home" | "programs" | "exercises" | "history" | "body" | "equip
 
 const DESKTOP_ONLY: ActiveTab[] = ["programs", "exercises", "body", "equipment"];
 
-// One nav for every width: a compact bar fixed to the bottom on phones, and a top bar with the
+// One nav for every width: a compact bar fixed to the bottom on phones (no version there: it's in Settings), and a top bar with the
 // app name and signed-in email on desktop (lg, 1024px+). globals.css reserves its height.
 export function BottomNav({ active, email }: { active: ActiveTab; email?: string | null }) {
   const cls = (tab: ActiveTab) =>
@@ -60,7 +60,7 @@ export function BottomNav({ active, email }: { active: ActiveTab; email?: string
         </div>
         <div className="hidden lg:block lg:flex-1" />
         {email && <span className="hidden lg:inline text-xs text-gray-500">{email}</span>}
-        <Link href="/changelog" className="absolute right-3 top-0.5 text-[10px] text-gray-600 hover:text-gray-400 lg:static lg:text-xs">
+        <Link href="/changelog" className="hidden lg:inline text-xs text-gray-600 hover:text-gray-400">
           v{APP_VERSION}
         </Link>
       </div>

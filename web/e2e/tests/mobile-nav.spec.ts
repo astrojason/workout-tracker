@@ -45,7 +45,7 @@ test("phone tabs share the bar's width equally", async ({ page }) => {
   expect(widths[0]).toBeGreaterThan(90);
 });
 
-test("phone tabs are centred in thirds and the version stays inside the screen edge", async ({ page }) => {
+test("phone tabs are centred in thirds, and the version isn't in the bar", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/history");
   const nav = page.getByRole("navigation");
@@ -55,9 +55,16 @@ test("phone tabs are centred in thirds and the version stays inside the screen e
     centres.push(box.x + box.width / 2);
   }
   // The three tabs split the bar: centres a sixth, half and five sixths across.
-  expect(Math.abs(centres[0] - 390 / 6)).toBeLessThan(8);
-  expect(Math.abs(centres[1] - 390 / 2)).toBeLessThan(8);
-  expect(Math.abs(centres[2] - (390 * 5) / 6)).toBeLessThan(8);
-  const version = (await nav.getByRole("link", { name: /^v\d/ }).boundingBox())!;
-  expect(version.x + version.width).toBeLessThanOrEqual(390 - 6);
+  expect(Math.abs(centres[0] - 390 / 6)).toBeLessThan(4);
+  expect(Math.abs(centres[1] - 390 / 2)).toBeLessThan(4);
+  expect(Math.abs(centres[2] - (390 * 5) / 6)).toBeLessThan(4);
+  await expect(nav.getByRole("link", { name: /^v\d/ })).toBeHidden();
+});
+
+test("Settings shows the version on a phone, linked to the changelog", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/test-preview/settings-desktop");
+  await page.locator("main[data-hydrated]").waitFor();
+  await expect(page.getByText(/^\d+\.\d+\.\d+$/)).toBeVisible();
+  await expect(page.getByRole("link", { name: /What.s new/ })).toHaveAttribute("href", "/changelog");
 });
