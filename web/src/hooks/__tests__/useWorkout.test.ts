@@ -1424,3 +1424,56 @@ describe("useWorkout", () => {
     expect(sets.map((s) => s.actualWeight)).toEqual([65]);
   });
 });
+
+// Commands from the Apple Watch (via the phone): log the set as planned, add rest time.
+describe("useWorkout watch commands", () => {
+  const start = async (overrides: ExerciseTestOverrides = {}) => {
+    const exercise = makeExercise({ sets: 3, restSeconds: 60, repMin: 8, repMax: { type: "count", value: 10 }, currentWeight: 135, ...overrides });
+    const { result } = renderHook(() => useWorkout("user-1"));
+    await act(async () => { await result.current.startWorkout(makeWorkout({ exercises: [exercise] }), getDefinitions()); });
+    return result;
+  };
+
+  it("completeSetAsPlanned logs the planned reps and weight as a normal set, then starts the rest", async () => {
+    const result = await start();
+    act(() => { result.current.completeSetAsPlanned(); });
+    const logged = result.current.session!.completedSets;
+    expect(logged).toHaveLength(1);
+    expect(logged[0]).toMatchObject({ actualReps: 10, actualWeight: 135, completed: true, rating: "normal", setNumber: 1 });
+    expect(result.current.session!.currentSetNumber).toBe(2);
+    expect(result.current.session!.isResting).toBe(true);
+  });
+
+  it("completeSetAsPlanned refuses while resting, so a stale tap can't log a second set", async () => {
+    const result = await start();
+    act(() => { result.current.completeSetAsPlanned(); });
+    expect(() => result.current.completeSetAsPlanned()).toThrow(/rest/i);
+    expect(result.current.session!.completedSets).toHaveLength(1);
+  });
+
+  it("completeSetAsPlanned refuses a weighted set with no weight set yet", async () => {
+    const result = await start();
+    act(() => { result.current.updateWeight(result.current.currentExercise!.id, 0); });
+    expect(() => result.current.completeSetAsPlanned()).toThrow(/weight/i);
+    expect(result.current.session!.completedSets).toHaveLength(0);
+  });
+
+  it("extendRest adds time to the countdown and moves the rest-complete notification with it", async () => {
+    const result = await start();
+    act(() => { result.current.completeSetAsPlanned(); });
+    const before = result.current.session!.restTimeRemaining;
+    act(() => { result.current.extendRest(30); });
+    expect(result.current.session!.restTimeRemaining).toBeGreaterThanOrEqual(before + 29);
+    await act(async () => { vi.advanceTimersByTime(65000); });
+    expect(notifyRestCompleteMock).not.toHaveBeenCalled();
+    expect(result.current.session!.isResting).toBe(true);
+    await act(async () => { vi.advanceTimersByTime(30000); });
+    expect(notifyRestCompleteMock).toHaveBeenCalledTimes(1);
+    expect(result.current.session!.isResting).toBe(false);
+  });
+
+  it("extendRest refuses when not resting", async () => {
+    const result = await start();
+    expect(() => result.current.extendRest(30)).toThrow(/rest/i);
+  });
+});

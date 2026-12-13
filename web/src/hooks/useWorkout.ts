@@ -10,7 +10,7 @@ import type { ProgressionChange } from "@/lib/types";
 import { computeNextWeight, liveEasyBump } from "@/lib/progression-service";
 import { DEFAULT_WARMUP_RULES, type WarmupRules } from "@/lib/warmup-rules";
 import { DEFAULT_EQUIPMENT_CONFIG } from "@/lib/equipment-calculator";
-import { raiseUnsetWeights } from "@/lib/minimum-load";
+import { isWeighted, raiseUnsetWeights } from "@/lib/minimum-load";
 import { rampWarmups } from "@/lib/warmup-ramp";
 import { currentSetView } from "@/lib/inserted-set";
 import { nextSetSummary } from "@/lib/next-set";
@@ -20,6 +20,7 @@ import { Timestamp } from "firebase/firestore";
 import { useSound } from "./useSound";
 import { useError } from "@/components/providers/ErrorProvider";
 import { useNativeMirror } from "./useNativeMirror";
+import { useNativeCommands } from "./useNativeCommands";
 import { notifyRestComplete } from "@/lib/rest-notifications";
 import { restBeforeNextExercise } from "@/lib/between-exercise-rest";
 import { buildPreviousPerformanceMap, seedAssistedWeights } from "@/lib/last-performance";
@@ -96,7 +97,10 @@ export function useWorkout(userId: string | null) {
   // Latest session, for callbacks that fire later (the rest-complete notification).
   const sessionRef = useRef<ActiveSession | null>(null);
   sessionRef.current = session;
-  useNativeMirror(session);
+  // Bumped when the rest end moves without the position changing (extendRest), so the native
+  // mirror re-posts the new end time to the phone's notification and the watch.
+  const [restRevision, setRestRevision] = useState(0);
+  useNativeMirror(session, restRevision);
   const [pausedSession, setPausedSession] = useState<ActiveSession | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -499,6 +503,32 @@ export function useWorkout(userId: string | null) {
     }
   }, [session, currentExercise, currentWeight, onInsertedSet]);
 
+  // Watch command: log the current set exactly as planned (planned reps and weight, rated Normal).
+  // Throws, for the caller to show, whenever "as planned" isn't well defined: resting, an AMRAP or
+  // timed set (the real reps/time come from you), or a weighted set with no weight yet.
+  const completeSetAsPlanned = useCallback(() => {
+    if (!session || !currentExercise) throw new Error("No workout is in progress.");
+    if (session.isResting) throw new Error("Can't log a set while resting.");
+    const amrap = currentExercise.repMax.type === "failure" ||
+      (currentExercise.lastSetAmrap === true && session.currentSetNumber === currentExercise.sets);
+    if (amrap) throw new Error(`${currentExercise.name} is an AMRAP set: log your reps on the phone.`);
+    if (currentExercise.isTimeBased) throw new Error(`${currentExercise.name} is timed: log it on the phone.`);
+    if (isWeighted(currentExercise, equipmentConfigRef.current) && currentWeight <= 0) {
+      throw new Error(`Set a weight for ${currentExercise.name} on the phone before logging it from the watch.`);
+    }
+    const reps = currentExercise.repMax.type === "count" ? currentExercise.repMax.value : currentExercise.repMin;
+    completeSet(reps, currentWeight, false, "normal");
+  }, [session, currentExercise, currentWeight, completeSet]);
+
+  // Watch command: add time to the rest in progress.
+  const extendRest = useCallback((seconds: number) => {
+    const end = restEndRef.current;
+    if (!session?.isResting || !end) throw new Error("Can't add rest time when you aren't resting.");
+    startRestTimerFromEnd(new Date(end.getTime() + seconds * 1000));
+    setRestRevision((n) => n + 1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session?.isResting]);
+
   const skipRest = useCallback(() => {
     notificationGenerationRef.current++;
     if (timerRef.current) {
@@ -765,6 +795,8 @@ export function useWorkout(userId: string | null) {
     });
   }, []);
 
+  useNativeCommands({ completeSetAsPlanned, skipRest, extendRest });
+
   return {
     session,
     pausedSession,
@@ -776,6 +808,8 @@ export function useWorkout(userId: string | null) {
     isCurrentSetAmrap,
     startWorkout,
     completeSet,
+    completeSetAsPlanned,
+    extendRest,
     skipSet,
     skipRest,
     endWorkout,

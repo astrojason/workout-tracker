@@ -13,7 +13,7 @@ const config: ExpoConfig = {
   name: "Workout Tracker",
   slug: "workout-tracker",
   scheme: "workouttracker",
-  version: "1.0.1",
+  version: "1.1.0",
   orientation: "portrait",
   icon: "./assets/icon.png",
   userInterfaceStyle: "automatic",

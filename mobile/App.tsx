@@ -1,11 +1,13 @@
 import type React from "react";
 import { StatusBar } from "expo-status-bar";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { WebView as RawWebView, type WebViewMessageEvent } from "react-native-webview";
 import { parseMessage, replyScript, WEB_ERROR_HOOK } from "./src/messages";
+import { watchEvents } from "react-native-watch-connectivity";
 import { handleMessage } from "./src/native";
+import { commandScript, parseWatchCommand } from "./src/watchCommands";
 import { recoverFromKilledPage } from "./src/webViewRecovery";
 
 // react-native-webview 14's published prop types collapse to `never` under React Native 0.88's
@@ -36,6 +38,23 @@ export default function App() {
   const webView = useRef<WebViewHandle>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  // The watch's buttons (log set, skip rest, add rest) arrive as messages; hand each to the web app.
+  // The reply tells the watch whether the phone took it; a failure also shows in the banner here.
+  useEffect(() => {
+    return watchEvents.addListener("message", (message, reply) => {
+      try {
+        const command = parseWatchCommand(message);
+        if (!webView.current) throw new Error(`The watch sent ${command}, but the app isn't loaded yet.`);
+        webView.current.injectJavaScript(commandScript(command));
+        reply?.({ ok: true });
+      } catch (err) {
+        const text = errorText(err);
+        setError(text);
+        reply?.({ ok: false, error: text });
+      }
+    });
+  }, []);
 
   if (!WEB_URL) {
     return <FatalError text="EXPO_PUBLIC_WEB_URL is not set. Copy .env.local.example to .env.local and fill it in." />;

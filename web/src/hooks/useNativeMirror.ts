@@ -9,7 +9,7 @@ import type { ActiveSession } from "@/lib/types";
  * rest-complete notification and mirror the workout to the Apple Watch. Re-posts only on
  * position/rest changes, not on every one-second timer tick.
  */
-export function useNativeMirror(session: ActiveSession | null) {
+export function useNativeMirror(session: ActiveSession | null, restRevision = 0) {
   const { showError } = useError();
   const sessionRef = useRef(session);
   sessionRef.current = session;
@@ -28,5 +28,5 @@ export function useNativeMirror(session: ActiveSession | null) {
     } catch (error) {
       showError(error);
     }
-  }, [active, exerciseIndex, setNumber, isResting, showError]);
+  }, [active, exerciseIndex, setNumber, isResting, restRevision, showError]);
 }

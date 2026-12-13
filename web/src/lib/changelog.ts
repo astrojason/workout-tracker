@@ -7,6 +7,14 @@ export type ChangelogEntry = {
 // Newest first. Add an entry here whenever package.json's version is bumped.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.62.0',
+    date: '2026-12-13',
+    changes: [
+      'Apple Watch: buttons to log the set as planned, skip the rest, or add 30 seconds to it. Logging from the watch refuses AMRAP and timed sets and weighted sets with no weight, and shows why on the watch and the phone.',
+      'Apple Watch: the watch schedules its own rest-complete alert, so it buzzes when rest ends even while the phone is open.',
+    ],
+  },
+  {
     version: '1.61.4',
     date: '2026-12-12',
     changes: [
