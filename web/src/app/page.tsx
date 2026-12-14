@@ -24,7 +24,7 @@ import { NativeHomeSummary } from "@/components/home/NativeHomeSummary";
 import { buildHomeSummary } from "@/lib/home-summary";
 import { getLastPerformance } from "@/lib/firestore";
 import type { WorkoutSessionDoc } from "@/lib/types";
-import { calculateWorkoutConsistency, sessionDaysForWeek } from "@/lib/workout-consistency";
+import { calculateWorkoutConsistency, missWarning, sessionDaysForWeek } from "@/lib/workout-consistency";
 import { Timestamp } from "firebase/firestore";
 import { CustomWorkout } from "@/components/workout/CustomWorkout";
 import { scanEquipmentPhoto } from "@/lib/equipment-scan";
@@ -361,7 +361,7 @@ export default function HomePage() {
         <p className="text-gray-400">{dateStr}</p>
       </div>
 
-      <ConsistencyCard {...consistency} />
+      <ConsistencyCard {...consistency} warning={missWarning(consistency, today)} />
 
       {/* Programs */}
       {activePrograms.length === 0 ? (

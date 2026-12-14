@@ -2,12 +2,14 @@ interface ConsistencyCardProps {
   currentStreak: number;
   completedThisWeek: number;
   plannedThisWeek: number;
+  warning?: string | null; // "don't miss twice" nudge after one missed day (see missWarning)
 }
 
 export function ConsistencyCard({
   currentStreak,
   completedThisWeek,
   plannedThisWeek,
+  warning,
 }: ConsistencyCardProps) {
   const progress = plannedThisWeek === 0
     ? 0
@@ -31,6 +33,7 @@ export function ConsistencyCard({
         </div>
         <span className="text-3xl" aria-hidden="true">&#x1F525;</span>
       </div>
+      {warning && <MissWarning text={warning} />}
       {plannedThisWeek > 0 && (
         <div
           role="progressbar"
@@ -47,5 +50,13 @@ export function ConsistencyCard({
         </div>
       )}
     </section>
+  );
+}
+
+export function MissWarning({ text }: { text: string }) {
+  return (
+    <p role="status" className="mt-3 rounded-lg border border-amber-700/60 bg-amber-950/40 px-3 py-2 text-sm text-amber-200">
+      {text}
+    </p>
   );
 }

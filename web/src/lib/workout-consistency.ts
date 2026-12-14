@@ -11,6 +11,10 @@ export interface WorkoutConsistency {
   currentStreak: number;
   completedThisWeek: number;
   plannedThisWeek: number;
+  // Set while one scheduled day has been missed and nothing done since: the streak survives
+  // one miss but not two ("don't miss twice"). nextDueDate is the day that must not be missed.
+  missedDate: Date | null;
+  nextDueDate: Date | null;
 }
 
 function sessionDate(value: WorkoutSessionDoc["date"]): Date {
@@ -51,16 +55,8 @@ export function calculateWorkoutConsistency(
 ): WorkoutConsistency {
   const completedSessions = sessions.filter((session) => session.completed);
   const completedDates = new Set(completedSessions.map((session) => dateKey(sessionDate(session.date))));
-
-  const today = startOfLocalDay(now);
-  const yesterday = new Date(today);
-  yesterday.setDate(yesterday.getDate() - 1);
-  const cursor = completedDates.has(dateKey(today)) ? today : yesterday;
-  let currentStreak = 0;
-  while (completedDates.has(dateKey(cursor))) {
-    currentStreak += 1;
-    cursor.setDate(cursor.getDate() - 1);
-  }
+  const skippedDates = new Set(sessions.filter((s) => s.skipped).map((s) => dateKey(sessionDate(s.date))));
+  const streak = dontMissTwiceStreak(sessions, completedDates, skippedDates, scheduledWeekdays(schedules), now);
 
   const monday = startOfWeek(now);
   const nextMonday = new Date(monday);
@@ -98,10 +94,91 @@ export function calculateWorkoutConsistency(
   }
 
   return {
-    currentStreak,
+    ...streak,
     completedThisWeek: completedSlots.size,
     plannedThisWeek: plannedSlots.size,
   };
+}
+
+// The weekdays (0 = Sunday … 6 = Saturday) any active program schedules. Only programs' current
+// weeks are known, so their weekdays stand in for the schedule of past weeks too.
+function scheduledWeekdays(schedules: ProgramSchedule[]): Set<number> {
+  const days = new Set<number>();
+  for (const schedule of schedules) {
+    for (const day of schedule.days) {
+      if (day === "Daily") [0, 1, 2, 3, 4, 5, 6].forEach((d) => days.add(d));
+      const index = WEEKDAYS.indexOf(day);
+      if (index !== -1) days.add((index + 1) % 7);
+    }
+  }
+  return days;
+}
+
+// "Don't miss twice": walking back from today, every day with a completed workout adds one.
+// A scheduled day without one is a miss (a deliberate skip too); one miss neither adds nor
+// breaks, but two scheduled days missed in a row, with no workout between, end the streak.
+// Unscheduled days without a workout don't count either way. Today isn't missed until it's
+// over, unless it has been marked skipped.
+function dontMissTwiceStreak(
+  sessions: WorkoutSessionDoc[],
+  completedDates: Set<string>,
+  skippedDates: Set<string>,
+  scheduled: Set<number>,
+  now: Date,
+): Pick<WorkoutConsistency, "currentStreak" | "missedDate" | "nextDueDate"> {
+  const today = startOfLocalDay(now);
+  const earliest = sessions.reduce((min, s) => {
+    const d = startOfLocalDay(sessionDate(s.date));
+    return d < min ? d : min;
+  }, today);
+
+  let currentStreak = 0;
+  let missRun = 0;
+  let missedDate: Date | null = null; // a miss with nothing done after it, so far
+  let seenActivity = false; // a workout, or a second miss, more recent than the cursor
+  for (const cursor = new Date(today); cursor >= earliest; cursor.setDate(cursor.getDate() - 1)) {
+    const key = dateKey(cursor);
+    const isToday = cursor.getTime() === today.getTime();
+    if (completedDates.has(key)) {
+      currentStreak += 1;
+      missRun = 0;
+      seenActivity = true;
+      continue;
+    }
+    const missed = scheduled.has(cursor.getDay()) && (!isToday || skippedDates.has(key));
+    if (!missed) continue;
+    missRun += 1;
+    if (missRun >= 2) {
+      if (!seenActivity) return { currentStreak: 0, missedDate: null, nextDueDate: null };
+      break;
+    }
+    if (!seenActivity && missedDate === null) missedDate = new Date(cursor);
+  }
+
+  if (!missedDate) return { currentStreak, missedDate: null, nextDueDate: null };
+  // The next scheduled day from today on (today counts unless it's already been skipped).
+  const nextDueDate = new Date(today);
+  for (let i = 0; i < 7; i += 1) {
+    if (scheduled.has(nextDueDate.getDay()) && !(i === 0 && skippedDates.has(dateKey(nextDueDate)))) break;
+    nextDueDate.setDate(nextDueDate.getDate() + 1);
+  }
+  return { currentStreak, missedDate, nextDueDate };
+}
+
+function relativeDay(date: Date, now: Date): string {
+  const today = startOfLocalDay(now);
+  const days = Math.round((startOfLocalDay(date).getTime() - today.getTime()) / 86_400_000);
+  if (days === 0) return "today";
+  if (days === -1) return "yesterday";
+  if (days === 1) return "tomorrow";
+  return date.toLocaleDateString("en-US", { weekday: "long" });
+}
+
+// The Home nudge after one miss, e.g. "You missed yesterday. Don't miss twice: train today."
+export function missWarning(consistency: Pick<WorkoutConsistency, "missedDate" | "nextDueDate">, now = new Date()): string | null {
+  if (!consistency.missedDate) return null;
+  const next = consistency.nextDueDate ? `: train ${relativeDay(consistency.nextDueDate, now)}` : "";
+  return `You missed ${relativeDay(consistency.missedDate, now)}. Don't miss twice${next}.`;
 }
 
 const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
