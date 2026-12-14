@@ -7,6 +7,16 @@ export type ChangelogEntry = {
 // Newest first. Add an entry here whenever package.json's version is bumped.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.63.0',
+    date: '2026-12-14',
+    changes: [
+      "Don't miss twice: missing one scheduled day no longer resets your streak (it just doesn't add to it). Two scheduled days missed in a row end it, and a day marked skipped counts as a miss. Rest days never count against you.",
+      "After a missed day, Home tells you which day not to miss next.",
+      'The streak now counts back through your whole history instead of stopping at a week.',
+      'Claude connector: add this app to Claude (including scheduled assistants) as a custom connector at /api/mcp and sign in with Google. Claude can read your programs, history, PRs and measurements, log and edit workouts, edit plans, exercises and gym machines, and delete logged workouts.',
+    ],
+  },
+  {
     version: '1.62.0',
     date: '2026-12-13',
     changes: [
