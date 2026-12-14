@@ -5,7 +5,7 @@ import {
 import { workoutDocId } from "../workout-variants";
 import { detectPRs, type PRRecordStore } from "../pr-rules";
 import type {
-  BodyMeasurementDoc, BodyMeasurementInput, CompletedSet, ExerciseDefinition, PersonalRecordDoc, PRResult, Program,
+  BodyMeasurementDoc, BodyMeasurementInput, CompletedSet, ExerciseDefinition, GymMachine, PersonalRecordDoc, PRResult, Program,
   ProgramExerciseWeight, UserEquipmentConfig, UserSettings, Workout, WorkoutSessionDoc,
 } from "../types";
 import { FirestoreRest, and, autoId, where, type DocSnap, type Write } from "./firestore-rest";
@@ -127,6 +127,32 @@ export class WorkoutStore {
     const flat: Record<string, unknown> = { updatedAt: new Date() };
     for (const [k, v] of Object.entries(updates)) if (v !== undefined) flat[k] = v;
     await this.fs.commit([this.fs.updateWrite(this.path("exerciseDefinitions", definitionId), flat)]);
+  }
+
+  // ── Gym machines ──
+
+  async listMachines(): Promise<GymMachine[]> {
+    return (await this.fs.list<Omit<GymMachine, "id">>(this.path("gymMachines")))
+      .map((d) => ({ ...d.data, id: d.id }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  async createMachine(machine: Pick<GymMachine, "name" | "plates">): Promise<GymMachine> {
+    const id = autoId();
+    const now = new Date();
+    const data = { name: machine.name, plates: machine.plates, createdAt: now, updatedAt: now };
+    await this.fs.commit([this.fs.setWrite(this.path("gymMachines", id), data, { exists: false })]);
+    return { ...data, id };
+  }
+
+  // Updates the machine and, in the same commit, the weight copy on each exercise linked to it
+  // (the app reads the machine's weights through applyGymMachines; the copy keeps them in step).
+  async updateMachine(machineId: string, updates: Pick<GymMachine, "name" | "plates">, linkedDefinitionIds: string[]): Promise<void> {
+    const now = new Date();
+    await this.fs.commit([
+      this.fs.updateWrite(this.path("gymMachines", machineId), { name: updates.name, plates: updates.plates, updatedAt: now }),
+      ...linkedDefinitionIds.map((id) => this.fs.updateWrite(this.path("exerciseDefinitions", id), { weightOptions: updates.plates, updatedAt: now })),
+    ]);
   }
 
   // ── Sessions ──

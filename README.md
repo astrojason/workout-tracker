@@ -70,7 +70,7 @@ Next.js App Router + Firebase Auth (Google) + Firestore
 
 The web app is also a remote MCP server, so Claude (including scheduled assistants) can read and change your training data. Add it in Claude as a custom connector with the address `https://<site>/api/mcp`, then sign in with Google on the page it opens.
 
-- **Endpoint:** `app/api/mcp` (Streamable HTTP, stateless) serves the tools in `lib/mcp/tools.ts`: read programs, plans, history, PRs, library, measurements and equipment; log, edit and delete logged workouts; edit plans, working weights, current week and the exercise library; log measurements. Programs, plans and measurements can't be deleted from Claude.
+- **Endpoint:** `app/api/mcp` (Streamable HTTP, stateless) serves the tools in `lib/mcp/tools.ts`: read programs, plans, history, PRs, library, measurements and equipment; log, edit and delete logged workouts; edit plans, working weights and current week; add and edit exercises and gym machines; log measurements. Programs, plans, exercises, machines and measurements can't be deleted from Claude.
 - **Sign-in:** `lib/mcp/oauth.ts` is a stateless OAuth 2.1 server (discovery under `/.well-known/`, dynamic client registration, PKCE) in front of Firebase Auth. The consent page `/oauth/authorize` uses the app's Google login, and the user's Firebase tokens are sealed into the OAuth tokens. Tool calls go to Firestore's REST API **as that user** (`lib/mcp/firestore-rest.ts`), so the security rules still apply and no service account is needed.
 - **Logging** writes the session and the last-performance summary together and records PRs, like the app. It does not progress program weights; `set_program_weight` does that.
 - **Server environment** (Vercel):

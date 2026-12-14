@@ -103,7 +103,7 @@ export function AuthorizeConsent() {
       <div className="max-w-md text-gray-300 space-y-2 text-sm">
         <p>
           {info.clientName} will be able to read your programs, history, PRs and measurements, log and edit
-          workouts, edit your programs and exercise library, and delete logged workouts.
+          workouts, edit your programs, exercise library and gym machines, and delete logged workouts.
         </p>
         <p>
           Access is sent to <span className="font-mono text-white">{info.redirectHost}</span>. Remove the

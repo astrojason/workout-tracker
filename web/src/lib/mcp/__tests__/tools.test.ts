@@ -229,3 +229,42 @@ describe("exercise library and body", () => {
     expect(fake.read(`${U}/bodyMeasurements/${measurementId}`)).toMatchObject({ weight: 201.4, waist: 34 });
   });
 });
+
+describe("gym machines", () => {
+  it("creates a machine with its weights, refusing a duplicate name or too few weights", async () => {
+    expect(await call("create_gym_machine", { name: "Lat Pulldown", weights: [30, 10, 20, 42.5] })).toMatchObject({ created: "Lat Pulldown", weights: [10, 20, 30, 42.5] });
+    expect((await call("create_gym_machine", { name: "lat pulldown", weights: [10, 20] })).error).toMatch(/already exists/);
+    expect((await call("create_gym_machine", { name: "Leg Press", weights: [50] })).error).toMatch(/at least two weights/);
+    expect(await call("list_gym_machines")).toEqual([{ name: "Lat Pulldown", weights: [10, 20, 30, 42.5], linkedExercises: [] }]);
+  });
+
+  it("creates an exercise on a machine, linked the way the app's editor does", async () => {
+    await call("create_gym_machine", { name: "Lat Pulldown", weights: [10, 20, 30] });
+    expect(await call("create_exercise", { name: "Pulldown", equipmentType: "machine", machine: "Lat Pulldown", brand: "Life Fitness", muscleGroups: ["Back"] }))
+      .toEqual({ created: "Pulldown" });
+    const [path] = [...fake.docs.keys()].filter((k) => k.includes("/gymMachines/"));
+    const def = [...fake.docs.keys()].filter((k) => k.includes("/exerciseDefinitions/")).map((k) => fake.read(k)!).find((d) => d.name === "Pulldown")!;
+    expect(def).toMatchObject({ equipmentType: "machine", machineId: path.split("/").at(-1), weightOptions: [10, 20, 30], brand: "Life Fitness", progressionRule: "add_weight" });
+    expect(await call("list_gym_machines")).toEqual([{ name: "Lat Pulldown", weights: [10, 20, 30], linkedExercises: ["Pulldown"] }]);
+  });
+
+  it("refuses an unknown machine", async () => {
+    expect((await call("create_exercise", { name: "Pulldown", equipmentType: "machine", machine: "Nope" })).error).toMatch(/No gym machine named "Nope"/);
+  });
+
+  it("links an existing exercise to a machine", async () => {
+    await call("create_gym_machine", { name: "Row Machine", weights: [20, 40, 60] });
+    await call("update_exercise", { exerciseName: "Dumbbell Row", changes: { machine: "Row Machine" } });
+    expect(fake.read(`${U}/exerciseDefinitions/d-row`)).toMatchObject({ equipmentType: "machine", weightOptions: [20, 40, 60] });
+  });
+
+  it("renames a machine and changes its weights, and linked exercises follow", async () => {
+    await call("create_gym_machine", { name: "Lat Pulldown", weights: [10, 20, 30] });
+    await call("create_exercise", { name: "Pulldown", equipmentType: "machine", machine: "Lat Pulldown" });
+    expect(await call("update_gym_machine", { machineName: "Lat Pulldown", name: "Pulldown Stack", weights: [15, 25, 35, 45] }))
+      .toEqual({ updated: "Pulldown Stack", weights: [15, 25, 35, 45] });
+    const def = [...fake.docs.keys()].filter((k) => k.includes("/exerciseDefinitions/")).map((k) => fake.read(k)!).find((d) => d.name === "Pulldown")!;
+    expect(def.weightOptions).toEqual([15, 25, 35, 45]);
+  });
+});
+

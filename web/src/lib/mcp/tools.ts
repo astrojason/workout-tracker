@@ -1,11 +1,12 @@
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { CUSTOM_PROGRAM_ID, CUSTOM_PROGRAM_NAME, exerciseKey } from "../custom-workout";
-import { DAY_ORDER, scopeDefinitions, type CompletedSet, type EquipmentType, type Exercise, type ExerciseDefinition, type Phase, type RepTarget, type Workout, type WorkoutSessionDoc } from "../types";
+import { validateGymMachineInput } from "../gym-machines";
+import { DAY_ORDER, scopeDefinitions, type CompletedSet, type EquipmentType, type Exercise, type ExerciseDefinition, type GymMachine, type Phase, type RepTarget, type Workout, type WorkoutSessionDoc } from "../types";
 import type { WorkoutStore } from "./workout-store";
 
 // The tools an MCP client (Claude) gets: read the plan and history, log and edit workouts, edit
-// the plan and exercise library. Deleting is limited to logged workouts (a session, or one
+// the plan, exercise library and gym machines. Deleting is limited to logged workouts (a session, or one
 // exercise within one); programs, plans and measurements can't be deleted from here.
 
 const PHASES = ["warmup", "main", "finisher", "cooldown", "mobility"] as const;
@@ -62,6 +63,17 @@ export function findDefinition(defs: ExerciseDefinition[], name: string): Exerci
     (close.length ? ` Did you mean: ${close.slice(0, 8).join(", ")}?` : "") +
     " Use list_exercises to see names, or create_exercise to add it.",
   );
+}
+
+function findMachine(machines: GymMachine[], name: string): GymMachine {
+  const m = machines.find((x) => exerciseKey(x.name) === exerciseKey(name));
+  if (!m) throw new Error(`No gym machine named "${name}". Use list_gym_machines to see names, or create_gym_machine to add it.`);
+  return m;
+}
+
+// What linking an exercise to a machine writes, the same as the app's exercise editor.
+function machineLink(machine: GymMachine) {
+  return { equipmentType: "machine" as const, machineId: machine.id, weightOptions: machine.plates };
 }
 
 function repTarget(repMax: number | "failure"): RepTarget {
@@ -321,13 +333,17 @@ export function registerWorkoutTools(server: McpServer, store: WorkoutStore): vo
     description: "Every exercise in the user's library with its equipment, muscles, progression rule and default weight.",
     inputSchema: {},
     annotations: READ_ONLY,
-  }, () => run(async () => (await store.listDefinitions())
-    .sort((a, b) => a.name.localeCompare(b.name))
-    .map((d) => ({
+  }, () => run(async () => {
+    const [defs, machines] = await Promise.all([store.listDefinitions(), store.listMachines()]);
+    const machineName = new Map(machines.map((m) => [m.id, m.name]));
+    return defs.sort((a, b) => a.name.localeCompare(b.name)).map((d) => ({
       name: d.name, equipmentType: d.equipmentType, ...(d.equipmentDetail ? { equipmentDetail: d.equipmentDetail } : {}),
+      ...(d.machineId && machineName.has(d.machineId) ? { machine: machineName.get(d.machineId) } : {}),
+      ...(d.brand ? { brand: d.brand } : {}),
       muscleGroups: d.muscleGroups, progressionRule: d.progressionRule, isTimeBased: d.isTimeBased, isUnilateral: d.isUnilateral,
       defaultWeight: d.currentWeight,
-    }))));
+    }));
+  }));
 
   server.registerTool("list_body_measurements", {
     title: "Body measurements",
@@ -625,15 +641,21 @@ export function registerWorkoutTools(server: McpServer, store: WorkoutStore): vo
       isTimeBased: z.boolean().optional(),
       isUnilateral: z.boolean().optional(),
       defaultWeight: z.number().min(0).optional(),
+      machine: z.string().optional().describe("A gym machine (see list_gym_machines) it is done on; sets equipmentType to machine and uses the machine's weights."),
+      brand: z.string().optional().describe("Equipment maker/model, e.g. Life Fitness."),
     },
     annotations: WRITE,
   }, (a) => run(async () => {
     const defs = await store.listDefinitions();
     if (defs.some((d) => exerciseKey(d.name) === exerciseKey(a.name))) throw new Error(`"${a.name}" is already in the library`);
+    const link = a.machine ? machineLink(findMachine(await store.listMachines(), a.machine)) : null;
+    const equipmentType = (link?.equipmentType ?? a.equipmentType) as EquipmentType;
     const def = await store.createDefinition({
-      name: a.name.trim(), equipmentType: a.equipmentType as EquipmentType, muscleGroups: a.muscleGroups ?? [],
+      name: a.name.trim(), equipmentType, muscleGroups: a.muscleGroups ?? [],
       equipmentDetail: a.equipmentDetail ?? null,
-      progressionRule: a.progressionRule ?? (a.isTimeBased ? "add_time" : a.equipmentType === "bodyweight" ? "add_reps" : "add_5lb"),
+      ...(link ? { machineId: link.machineId, weightOptions: link.weightOptions } : {}),
+      ...(a.brand ? { brand: a.brand.trim() } : {}),
+      progressionRule: a.progressionRule ?? (a.isTimeBased ? "add_time" : equipmentType === "bodyweight" ? "add_reps" : equipmentType === "machine" ? "add_weight" : "add_5lb"),
       isTimeBased: a.isTimeBased ?? false, isUnilateral: a.isUnilateral ?? false,
       currentWeight: a.defaultWeight ?? 0, hardStreak: 0,
     });
@@ -653,6 +675,8 @@ export function registerWorkoutTools(server: McpServer, store: WorkoutStore): vo
         progressionRule: z.string().optional(),
         isTimeBased: z.boolean().optional(),
         isUnilateral: z.boolean().optional(),
+        machine: z.string().nullable().optional().describe("Link to this gym machine (sets equipmentType to machine), or null to unlink."),
+        brand: z.string().nullable().optional(),
       }),
     },
     annotations: WRITE,
@@ -662,7 +686,48 @@ export function registerWorkoutTools(server: McpServer, store: WorkoutStore): vo
     if (changes.name && defs.some((d) => d.id !== def.id && exerciseKey(d.name) === exerciseKey(changes.name!))) {
       throw new Error(`"${changes.name}" is already in the library`);
     }
-    await store.updateDefinition(def.id, { ...changes, ...(changes.name ? { name: changes.name.trim() } : {}) } as Partial<ExerciseDefinition>);
+    const { machine, ...rest } = changes;
+    const link = machine ? machineLink(findMachine(await store.listMachines(), machine)) : machine === null ? { machineId: null } : {};
+    await store.updateDefinition(def.id, { ...rest, ...(rest.name ? { name: rest.name.trim() } : {}), ...link } as Partial<ExerciseDefinition>);
     return { updated: changes.name ?? def.name };
+  }));
+
+  // ── Gym machines ──
+
+  server.registerTool("list_gym_machines", {
+    title: "List gym machines",
+    description: "The user's gym machines: each one's name, the weights its stack can be set to, and the exercises done on it.",
+    inputSchema: {},
+    annotations: READ_ONLY,
+  }, () => run(async () => {
+    const [machines, defs] = await Promise.all([store.listMachines(), store.listDefinitions()]);
+    return machines.map((m) => ({ name: m.name, weights: m.plates, linkedExercises: defs.filter((d) => d.machineId === m.id).map((d) => d.name).sort() }));
+  }));
+
+  server.registerTool("create_gym_machine", {
+    title: "Add a gym machine",
+    description: "Adds a gym machine with the weights its stack can be set to (at least two; any steps). Link exercises to it with create_exercise or update_exercise.",
+    inputSchema: { name: z.string().min(1), weights: z.array(z.number().positive()).describe("The selectable weights in lb, e.g. [10, 20, 30, 42.5].") },
+    annotations: WRITE,
+  }, ({ name, weights }) => run(async () => {
+    const v = validateGymMachineInput(name, weights.join(", "), await store.listMachines());
+    if (!v.ok) throw new Error(v.error);
+    const m = await store.createMachine({ name: v.name, plates: v.plates });
+    return { created: m.name, weights: m.plates };
+  }));
+
+  server.registerTool("update_gym_machine", {
+    title: "Edit a gym machine",
+    description: "Renames a gym machine and/or replaces its weights. Exercises linked to it use the new weights.",
+    inputSchema: { machineName: z.string(), name: z.string().min(1).optional(), weights: z.array(z.number().positive()).optional() },
+    annotations: WRITE,
+  }, (a) => run(async () => {
+    const machines = await store.listMachines();
+    const m = findMachine(machines, a.machineName);
+    const v = validateGymMachineInput(a.name ?? m.name, (a.weights ?? m.plates).join(", "), machines, m.id);
+    if (!v.ok) throw new Error(v.error);
+    const linked = (await store.listDefinitions()).filter((d) => d.machineId === m.id).map((d) => d.id);
+    await store.updateMachine(m.id, { name: v.name, plates: v.plates }, linked);
+    return { updated: v.name, weights: v.plates };
   }));
 }
