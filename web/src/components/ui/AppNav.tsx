@@ -19,5 +19,8 @@ function sectionFor(pathname: string) {
 
 export function AppNav() {
   const { user } = useAuth();
-  return <BottomNav active={sectionFor(usePathname())} email={user?.email} />;
+  const pathname = usePathname();
+  // The OAuth consent page (/oauth/authorize) is a standalone screen for connecting a client.
+  if (pathname.startsWith("/oauth")) return null;
+  return <BottomNav active={sectionFor(pathname)} email={user?.email} />;
 }
