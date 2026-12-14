@@ -19,6 +19,7 @@ import { ChecklistWorkout } from "@/components/workout/ChecklistWorkout";
 import { isChecklistWorkout, resolveWorkout } from "@/lib/types";
 import type { ResolvedWorkout, Workout } from "@/lib/types";
 import { useError } from "@/components/providers/ErrorProvider";
+import { useTrainingDays } from "@/hooks/useTrainingDays";
 import { useHistory } from "@/hooks/useHistory";
 import { NativeHomeSummary } from "@/components/home/NativeHomeSummary";
 import { buildHomeSummary } from "@/lib/home-summary";
@@ -48,6 +49,8 @@ export default function HomePage() {
   // each exercise was last done at come from a small summary document (getLastPerformance), not
   // the session history, so neither the landing page nor starting a workout loads it.
   const { sessions, loading: historyLoading } = useHistory(user?.uid ?? null, 7);
+  // Every training day, from one small summary document, so the streak isn't capped at a week.
+  const trainingDays = useTrainingDays(user?.uid ?? null, sessions, historyLoading, 7, 50);
   const [lastPerformance, setLastPerformance] = useState<WorkoutSessionDoc[] | null>(null);
   const [customLoading, setCustomLoading] = useState(false);
   const [checklistWorkout, setChecklistWorkout] = useState<ResolvedWorkout | null>(null);
@@ -305,6 +308,7 @@ export default function HomePage() {
       days: getAvailableDays(program.id),
     })),
     today,
+    trainingDays ? [...trainingDays, ...sessions] : sessions,
   );
 
   const todayISO = today.toLocaleDateString("en-CA");

@@ -4,6 +4,9 @@ import {
 } from "../last-performance-doc";
 import { workoutDocId } from "../workout-variants";
 import { detectPRs, type PRRecordStore } from "../pr-rules";
+import {
+  applySessionToTrainingDays, isCurrentTrainingDays, removeSessionFromTrainingDays, type TrainingDaysDoc,
+} from "../training-days";
 import type {
   BodyMeasurementDoc, BodyMeasurementInput, CompletedSet, ExerciseDefinition, GymMachine, PersonalRecordDoc, PRResult, Program,
   ProgramExerciseWeight, UserEquipmentConfig, UserSettings, Workout, WorkoutSessionDoc,
@@ -28,6 +31,15 @@ export class WorkoutStore {
 
   private async commitChunked(writes: Write[]): Promise<void> {
     for (let i = 0; i < writes.length; i += BATCH) await this.fs.commit(writes.slice(i, i + BATCH));
+  }
+
+  // The write that keeps the training-days summary in step with a session change, to commit
+  // together with it. None when the summary is missing or an old version: the app rebuilds it
+  // from the full history then (see training-days.ts).
+  private async trainingDaysWrite(change: (doc: TrainingDaysDoc) => TrainingDaysDoc): Promise<Write[]> {
+    const snap = await this.fs.get<TrainingDaysDoc>(this.path("settings", "trainingDays"));
+    if (!snap || !isCurrentTrainingDays(snap.data)) return [];
+    return [this.fs.setWrite(snap.path, { ...change(snap.data) }, { updateTime: snap.updateTime })];
   }
 
   // ── Settings & equipment ──
@@ -222,9 +234,11 @@ export class WorkoutStore {
     const id = autoId();
     const summary = await this.loadSummary();
     const next = applySessionToLastPerformance(summary.doc, { ...data, id });
+    const days = await this.trainingDaysWrite((d) => applySessionToTrainingDays(d, { ...data, id }));
     await this.fs.commit([
       this.fs.setWrite(this.path("sessions", id), { ...data }, { exists: false }),
       this.fs.setWrite(this.path("settings", "lastPerformance"), { ...next }, summary.updateTime ? { updateTime: summary.updateTime } : { exists: false }),
+      ...days,
     ]);
     return id;
   }
@@ -278,14 +292,19 @@ export class WorkoutStore {
     if (summary?.data.version === LAST_PERFORMANCE_VERSION && Object.values(summary.data.entries).some((e) => e.sessionId === sessionId)) {
       await this.rebuildLastPerformance(sessionId);
     }
-    await this.fs.commit([this.fs.deleteWrite(snap.path)]);
+    await this.fs.commit([
+      this.fs.deleteWrite(snap.path),
+      ...(await this.trainingDaysWrite((d) => removeSessionFromTrainingDays(d, sessionId))),
+    ]);
   }
 
   async saveSkippedDay(s: { programId: string; programName: string; week: number; dayOfWeek: string; date: Date }): Promise<string> {
     const id = autoId();
-    await this.fs.commit([this.fs.setWrite(this.path("sessions", id), {
-      ...s, completed: false, skipped: true, durationSeconds: 0, sets: [],
-    }, { exists: false })]);
+    const data = { ...s, completed: false, skipped: true, durationSeconds: 0, sets: [] };
+    await this.fs.commit([
+      this.fs.setWrite(this.path("sessions", id), data, { exists: false }),
+      ...(await this.trainingDaysWrite((d) => applySessionToTrainingDays(d, { ...data, id }))),
+    ]);
     return id;
   }
 

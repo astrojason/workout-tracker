@@ -48,15 +48,18 @@ function planKey(programId: string, week: number, day: string, date?: Date): str
   return `${programId}|${week}|${day}${dailyDate}`;
 }
 
+// `sessions` are recent sessions (this week's count); `streakSessions` reach back as far as the
+// streak can (Home passes the training-days summary), defaulting to the same list.
 export function calculateWorkoutConsistency(
   sessions: WorkoutSessionDoc[],
   schedules: ProgramSchedule[],
   now = new Date(),
+  streakSessions: WorkoutSessionDoc[] = sessions,
 ): WorkoutConsistency {
   const completedSessions = sessions.filter((session) => session.completed);
-  const completedDates = new Set(completedSessions.map((session) => dateKey(sessionDate(session.date))));
-  const skippedDates = new Set(sessions.filter((s) => s.skipped).map((s) => dateKey(sessionDate(s.date))));
-  const streak = dontMissTwiceStreak(sessions, completedDates, skippedDates, scheduledWeekdays(schedules), now);
+  const streakCompleted = new Set(streakSessions.filter((s) => s.completed).map((s) => dateKey(sessionDate(s.date))));
+  const skippedDates = new Set(streakSessions.filter((s) => s.skipped).map((s) => dateKey(sessionDate(s.date))));
+  const streak = dontMissTwiceStreak(streakSessions, streakCompleted, skippedDates, scheduledWeekdays(schedules), now);
 
   const monday = startOfWeek(now);
   const nextMonday = new Date(monday);

@@ -86,6 +86,7 @@ The web app is also a remote MCP server, so Claude (including scheduled assistan
   settings/prefs       — default rest time, sound, current weeks per program
   settings/equipment   — owned equipment inventory (plates, PowerBlock range, bands, etc.)
   settings/lastPerformance — each exercise's most recent completed sets (see Performance)
+  settings/trainingDays — when each session was done or skipped, keyed by session id (the streak)
   programs/{id}        — program metadata (name, totalWeeks, archived flag, per-exercise weights)
   exerciseDefinitions/{id} — the exercise library (name, equipment, rules)
   workouts/{id}        — exercises as references into the library (doc ID: {name}_{week}_{day})
@@ -121,6 +122,8 @@ Weights are planned in the XLSX and then move on their own as you train (`lib/pr
 ### Performance
 
 Home loads only the last 7 days of sessions. Starting a workout and the custom-workout weight suggestion read `users/{uid}/settings/lastPerformance`, one small document holding each exercise's most recent completed sets, instead of the session history. It is updated in the same transaction as every session save, and rebuilt (`rebuildLastPerformance`) if a delete invalidates it. A brand-new account starts with none; an account that has sessions but no summary gets an error rather than partial data. The coach loads its history only when asked.
+
+The streak ("don't miss twice": one missed scheduled day neither adds nor breaks it, two in a row end it; a skip marker counts as a miss) reads `users/{uid}/settings/trainingDays`, one small document with each session's date and whether it was done or skipped (`lib/training-days.ts`), so it can count back through the whole history. Every write that creates, re-saves, skips or deletes a session updates it in the same transaction, in the app (`lib/firestore.ts`) and the Claude connector (`lib/mcp/workout-store.ts`). A missing or outdated summary is left alone by writes and rebuilt by Home (`useTrainingDays`), which also checks it against the week of sessions it loads anyway and rebuilds it on any mismatch.
 
 ---
 

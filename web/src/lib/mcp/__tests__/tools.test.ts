@@ -268,3 +268,33 @@ describe("gym machines", () => {
   });
 });
 
+
+describe("training days summary stays in sync", () => {
+  const DAYS = `${U}/settings/trainingDays`;
+  const entries = () => (fake.read(DAYS) as { entries: Record<string, { kind: string }> }).entries;
+
+  beforeEach(() => {
+    fake.seed(DAYS, { version: 1, entries: { "s-old": { dateMs: Date.parse("2026-12-01T12:00:00Z"), kind: "completed" } } });
+  });
+
+  it("logging a workout adds its day", async () => {
+    const { sessionId } = await call("log_workout", { date: "2026-12-14", exercises: [{ name: "Bench Press", sets: [{ weight: 100, reps: 5 }] }] });
+    expect(entries()[sessionId]).toEqual({ dateMs: Date.parse("2026-12-14T12:00:00Z"), kind: "completed" });
+  });
+
+  it("skipping a day adds it as a skip", async () => {
+    const { sessionId } = await call("skip_day", { programId: "p1", dayOfWeek: "Monday", date: "2026-12-14" });
+    expect(entries()[sessionId]).toMatchObject({ kind: "skipped" });
+  });
+
+  it("deleting a session removes its day", async () => {
+    await call("delete_session", { sessionId: "s-old" });
+    expect(entries()).toEqual({});
+  });
+
+  it("leaves a missing summary for the app to rebuild", async () => {
+    fake.docs.delete(DAYS);
+    await call("log_workout", { exercises: [{ name: "Bench Press", sets: [{ weight: 100, reps: 5 }] }] });
+    expect(fake.read(DAYS)).toBeUndefined();
+  });
+});

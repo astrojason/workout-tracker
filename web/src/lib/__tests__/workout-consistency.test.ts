@@ -299,3 +299,18 @@ describe("don't miss twice", () => {
     expect(result.currentStreak).toBe(1);
   });
 });
+
+describe("streak history beyond the recent week", () => {
+  it("counts back through older training days passed separately", () => {
+    // Daily: every day from Aug 20 to Sep 10 done; only the last week is in the recent list.
+    const all = Array.from({ length: 22 }, (_, i) => {
+      const d = new Date(2026, 7, 20 + i, 12);
+      return session(`d${i}`, d.toLocaleDateString("en-CA"), { dayOfWeek: "Daily" });
+    });
+    const recent = all.slice(-7);
+    const daily = [{ programId: "program-1", week: 2, days: ["Daily"] }];
+    const now = new Date("2026-09-10T18:00:00");
+    expect(calculateWorkoutConsistency(recent, daily, now).currentStreak).toBe(7);
+    expect(calculateWorkoutConsistency(recent, daily, now, all).currentStreak).toBe(22);
+  });
+});

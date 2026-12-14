@@ -9,6 +9,10 @@ import {
   LAST_PERFORMANCE_VERSION, applySessionToLastPerformance, buildLastPerformance,
   emptyLastPerformance, lastPerformanceSessions, type LastPerformanceDoc,
 } from "./last-performance-doc";
+import {
+  applySessionToTrainingDays, buildTrainingDays, isCurrentTrainingDays, removeSessionFromTrainingDays,
+  type TrainingDaysDoc,
+} from "./training-days";
 import type {
   Program, Workout, Exercise, UserSettings, WorkoutSessionDoc,
   CompletedSet, PersonalRecordDoc, PRResult, UserEquipmentConfig, ExerciseDefinition,
@@ -28,6 +32,9 @@ function equipmentRef(userId: string) {
 }
 function lastPerformanceRef(userId: string) {
   return doc(db, "users", userId, "settings", "lastPerformance");
+}
+function trainingDaysRef(userId: string) {
+  return doc(db, "users", userId, "settings", "trainingDays");
 }
 function programsCol(userId: string) {
   return collection(db, "users", userId, "programs");
@@ -403,8 +410,11 @@ async function writeSessionWithSummary(
   await runTransaction(db, async (tx) => {
     const summaryRef = lastPerformanceRef(userId);
     const current = validLastPerformance(await tx.get(summaryRef)) ?? emptyLastPerformance();
+    const days = await tx.get(trainingDaysRef(userId));
+    const session = { ...data, id: sessionRef.id } as WorkoutSessionDoc;
     tx.set(sessionRef, data);
-    tx.set(summaryRef, applySessionToLastPerformance(current, { ...data, id: sessionRef.id } as WorkoutSessionDoc));
+    tx.set(summaryRef, applySessionToLastPerformance(current, session));
+    setTrainingDays(tx, userId, days, (d) => applySessionToTrainingDays(d, session));
   });
 }
 
@@ -422,7 +432,8 @@ export async function saveSkippedSession(
   userId: string,
   session: { programId: string; programName: string; week: number; dayOfWeek: string; date?: Date }
 ): Promise<string> {
-  const ref = await addDoc(sessionsCol(userId), {
+  const ref = doc(sessionsCol(userId));
+  const data = {
     programId: session.programId,
     programName: session.programName,
     week: session.week,
@@ -432,6 +443,11 @@ export async function saveSkippedSession(
     skipped: true,
     durationSeconds: 0,
     sets: [],
+  };
+  await runTransaction(db, async (tx) => {
+    const days = await tx.get(trainingDaysRef(userId));
+    tx.set(ref, data);
+    setTrainingDays(tx, userId, days, (d) => applySessionToTrainingDays(d, { ...data, id: ref.id } as WorkoutSessionDoc));
   });
   return ref.id;
 }
@@ -573,7 +589,46 @@ export async function deleteSession(userId: string, sessionId: string): Promise<
   if (summary && Object.values(summary.entries).some((e) => e.sessionId === sessionId)) {
     await rebuildLastPerformance(userId, sessionId);
   }
-  await deleteDoc(sessionRef);
+  await runTransaction(db, async (tx) => {
+    const days = await tx.get(trainingDaysRef(userId));
+    tx.delete(sessionRef);
+    setTrainingDays(tx, userId, days, (d) => removeSessionFromTrainingDays(d, sessionId));
+  });
+}
+
+// ── Training days summary (the "don't miss twice" streak; see training-days.ts) ──
+
+// Applies a change to the summary inside a session write's transaction. A missing or old-version
+// summary is left alone rather than started from partial data: Home rebuilds it from the history.
+function setTrainingDays(
+  tx: { set: (ref: DocumentReference, data: TrainingDaysDoc) => unknown },
+  userId: string,
+  snap: { exists: () => boolean; data: () => unknown },
+  change: (doc: TrainingDaysDoc) => TrainingDaysDoc,
+): void {
+  const current = snap.exists() ? snap.data() : undefined;
+  if (isCurrentTrainingDays(current)) tx.set(trainingDaysRef(userId), change(current));
+}
+
+// Rebuilds the summary from the whole session history (one full read; Home does this when the
+// summary is missing, outdated, or disagrees with the recent sessions).
+export async function rebuildTrainingDays(userId: string): Promise<TrainingDaysDoc> {
+  const snap = await getDocs(query(sessionsCol(userId), orderBy("date", "desc")));
+  const built = buildTrainingDays(snap.docs.map((d) => ({ id: d.id, ...d.data() } as WorkoutSessionDoc)));
+  await setDoc(trainingDaysRef(userId), built);
+  return built;
+}
+
+// The live summary: the document, or null when it is missing or an old version (rebuild it).
+export function subscribeToTrainingDays(
+  userId: string,
+  callback: (doc: TrainingDaysDoc | null) => void,
+  onError: (error: Error) => void,
+): () => void {
+  return onSnapshot(trainingDaysRef(userId), (snap) => {
+    const data = snap.exists() ? snap.data() : undefined;
+    callback(isCurrentTrainingDays(data) ? data : null);
+  }, onError);
 }
 
 // ── Body measurements ──
