@@ -9,7 +9,8 @@ import {
   bodyweightTrend, buildOverview, dailyStatus, formatChange, formatMeasure, isWorkingSet, rangeStart, sessionDate, sessionVolume,
 } from "@/lib/overview-stats";
 import type { DayStatus, LiftSummary } from "@/lib/overview-stats";
-import type { WorkoutConsistency } from "@/lib/workout-consistency";
+import { missWarning, type WorkoutConsistency } from "@/lib/workout-consistency";
+import { MissWarning } from "@/components/home/ConsistencyCard";
 
 export const RANGES = [
   { weeks: 4, label: "4 wk", long: "4 weeks" },
@@ -332,6 +333,7 @@ export function OverviewReport(props: OverviewReportProps) {
                   ? "No sessions planned this week"
                   : `This week: ${props.consistency.completedThisWeek}/${props.consistency.plannedThisWeek} planned sessions`}
               </p>
+              {missWarning(props.consistency, props.now) && <MissWarning text={missWarning(props.consistency, props.now)!} />}
             </div>
             <div className="flex gap-2">
               <div className="grid grid-rows-7 text-[10px] text-gray-400" style={{ gap: cell.gap, gridAutoRows: cell.size, lineHeight: `${cell.size}px` }}>

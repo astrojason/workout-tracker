@@ -32,8 +32,12 @@ vi.mock("firebase/firestore", () => {
       await fn({
         get: async (r: { __path: string }) => snap(r.__path),
         set: (r: { __path: string }, data: unknown) => { writes.push([r.__path, data]); },
+        delete: (r: { __path: string }) => { writes.push([r.__path, undefined]); },
       });
-      for (const [path, data] of writes) store.set(path, data);
+      for (const [path, data] of writes) {
+        if (data === undefined) store.delete(path);
+        else store.set(path, data);
+      }
     },
     writeBatch: vi.fn(), onSnapshot: vi.fn(),
     Timestamp: { now: () => ({ toDate: () => new Date(2026, 10, 22), seconds: 0, nanoseconds: 0 }), fromDate: (d: Date) => d },

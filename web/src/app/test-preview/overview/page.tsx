@@ -91,7 +91,7 @@ export default function OverviewTestPage() {
         onProgramChange={setProgramId}
         onSaveWeight={saveWeight}
         now={now}
-        consistency={{ currentStreak: 5, completedThisWeek: 2, plannedThisWeek: 4 }}
+        consistency={{ currentStreak: 5, completedThisWeek: 2, plannedThisWeek: 4, missedDate: ago(1), nextDueDate: now }}
       />
     </main>
   );

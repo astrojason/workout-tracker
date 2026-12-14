@@ -20,6 +20,9 @@ vi.mock("firebase/firestore", () => ({
   setDoc: vi.fn(),
   addDoc: vi.fn(),
   deleteDoc: deleteDocMock,
+  // The delete runs in a transaction with the training-days summary (absent here).
+  runTransaction: async (_db: unknown, fn: (tx: unknown) => Promise<void>) =>
+    fn({ get: async () => ({ exists: () => false, data: () => undefined }), set: vi.fn(), delete: deleteDocMock }),
   onSnapshot: vi.fn(),
   orderBy: vi.fn(),
   limit: vi.fn(),

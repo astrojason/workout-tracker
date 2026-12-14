@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { WorkoutSessionDoc } from "../types";
-import { calculateWorkoutConsistency, sessionDaysForWeek } from "../workout-consistency";
+import { calculateWorkoutConsistency, missWarning, sessionDaysForWeek } from "../workout-consistency";
 
 function session(
   id: string,
@@ -41,7 +41,8 @@ describe("calculateWorkoutConsistency", () => {
       new Date("2026-09-04T18:00:00"),
     );
 
-    expect(result).toEqual({ currentStreak: 3, completedThisWeek: 3, plannedThisWeek: 4 });
+    // Tuesday isn't scheduled, so it isn't a miss: Sun, Mon, Wed, Thu, Fri all count.
+    expect(result).toEqual({ currentStreak: 5, completedThisWeek: 3, plannedThisWeek: 4, missedDate: null, nextDueDate: null });
   });
 
   it("keeps a streak alive when the most recent workout was yesterday", () => {
@@ -181,5 +182,135 @@ describe("custom workouts count for the day", () => {
     );
     expect(result.completedThisWeek).toBe(0);
     expect(result.currentStreak).toBe(1);
+  });
+});
+
+// Mon/Wed/Fri/Sun schedule. 2026-09-07 is a Monday.
+describe("don't miss twice", () => {
+  const at = (d: string, hour = 18) => new Date(`${d}T${String(hour).padStart(2, "0")}:00:00`);
+
+  it("doesn't break the streak or add to it for one missed scheduled day", () => {
+    // Mon done, Wed missed, Fri done (today).
+    const result = calculateWorkoutConsistency(
+      [session("mon", "2026-09-07"), session("fri", "2026-09-11", { dayOfWeek: "Friday" })],
+      schedule,
+      at("2026-09-11"),
+    );
+    expect(result.currentStreak).toBe(2);
+    expect(result.missedDate).toBeNull();
+  });
+
+  it("ends the streak after two scheduled days missed in a row", () => {
+    // Mon done, Wed and Fri missed, Sun done (today).
+    const result = calculateWorkoutConsistency(
+      [session("mon", "2026-09-07"), session("sun", "2026-09-13", { dayOfWeek: "Sunday" })],
+      schedule,
+      at("2026-09-13"),
+    );
+    expect(result.currentStreak).toBe(1);
+  });
+
+  it("is broken (zero) once the last two scheduled days were both missed", () => {
+    // Mon done, Wed and Fri missed, today Saturday (rest day).
+    const result = calculateWorkoutConsistency([session("mon", "2026-09-07")], schedule, at("2026-09-12"));
+    expect(result.currentStreak).toBe(0);
+    expect(result.missedDate).toBeNull();
+  });
+
+  it("lets a workout on a rest day reset the run of misses and count", () => {
+    // Mon done, Wed missed, Thu (rest day) done, Fri missed, Sat done (today).
+    const result = calculateWorkoutConsistency(
+      [
+        session("mon", "2026-09-07"),
+        session("thu", "2026-09-10", { dayOfWeek: "Thursday", programId: "custom" }),
+        session("sat", "2026-09-12", { dayOfWeek: "Saturday", programId: "custom" }),
+      ],
+      schedule,
+      at("2026-09-12"),
+    );
+    expect(result.currentStreak).toBe(3);
+  });
+
+  it("counts a deliberately skipped day as a miss", () => {
+    // Mon done, Wed skipped, Fri skipped, Sun done (today).
+    const result = calculateWorkoutConsistency(
+      [
+        session("mon", "2026-09-07"),
+        session("wed", "2026-09-09", { dayOfWeek: "Wednesday", completed: false, skipped: true }),
+        session("fri", "2026-09-11", { dayOfWeek: "Friday", completed: false, skipped: true }),
+        session("sun", "2026-09-13", { dayOfWeek: "Sunday" }),
+      ],
+      schedule,
+      at("2026-09-13"),
+    );
+    expect(result.currentStreak).toBe(1);
+  });
+
+  it("doesn't treat today as missed until it is over", () => {
+    // Mon done, today Wed, not done yet.
+    const result = calculateWorkoutConsistency([session("mon", "2026-09-07")], schedule, at("2026-09-09", 8));
+    expect(result.currentStreak).toBe(1);
+    expect(result.missedDate).toBeNull();
+  });
+
+  it("counts a skip marker for today as today's miss", () => {
+    // Mon done, Wed missed, today Fri skipped: two misses in a row.
+    const result = calculateWorkoutConsistency(
+      [session("mon", "2026-09-07"), session("fri", "2026-09-11", { dayOfWeek: "Friday", completed: false, skipped: true })],
+      schedule,
+      at("2026-09-11"),
+    );
+    expect(result.currentStreak).toBe(0);
+  });
+
+  it("warns after one miss, naming the next scheduled day", () => {
+    // Mon done, Wed missed; today Thu (rest day), so the next chance is Friday.
+    const result = calculateWorkoutConsistency([session("mon", "2026-09-07")], schedule, at("2026-09-10"));
+    expect(result.currentStreak).toBe(1);
+    expect(result.missedDate?.toDateString()).toBe(at("2026-09-09").toDateString());
+    expect(result.nextDueDate?.toDateString()).toBe(at("2026-09-11").toDateString());
+    expect(missWarning(result, at("2026-09-10"))).toBe("You missed yesterday. Don't miss twice: train tomorrow.");
+  });
+
+  it("warns to train today when today is scheduled", () => {
+    // Wed done, Fri missed, today Sun (scheduled).
+    const result = calculateWorkoutConsistency([session("wed", "2026-09-09", { dayOfWeek: "Wednesday" })], schedule, at("2026-09-13", 9));
+    expect(missWarning(result, at("2026-09-13", 9))).toBe("You missed Friday. Don't miss twice: train today.");
+  });
+
+  it("stops warning once you train", () => {
+    const result = calculateWorkoutConsistency(
+      [session("wed", "2026-09-09", { dayOfWeek: "Wednesday" }), session("sun", "2026-09-13", { dayOfWeek: "Sunday" })],
+      schedule,
+      at("2026-09-13"),
+    );
+    expect(result.missedDate).toBeNull();
+    expect(missWarning(result, at("2026-09-13"))).toBeNull();
+    expect(result.currentStreak).toBe(2);
+  });
+
+  it("treats a Daily program as scheduling every day", () => {
+    // Daily: Mon done, Tue missed, Wed missed, Thu done (today).
+    const result = calculateWorkoutConsistency(
+      [session("mon", "2026-09-07", { dayOfWeek: "Daily" }), session("thu", "2026-09-10", { dayOfWeek: "Daily" })],
+      [{ programId: "program-1", week: 2, days: ["Daily"] }],
+      at("2026-09-10"),
+    );
+    expect(result.currentStreak).toBe(1);
+  });
+});
+
+describe("streak history beyond the recent week", () => {
+  it("counts back through older training days passed separately", () => {
+    // Daily: every day from Aug 20 to Sep 10 done; only the last week is in the recent list.
+    const all = Array.from({ length: 22 }, (_, i) => {
+      const d = new Date(2026, 7, 20 + i, 12);
+      return session(`d${i}`, d.toLocaleDateString("en-CA"), { dayOfWeek: "Daily" });
+    });
+    const recent = all.slice(-7);
+    const daily = [{ programId: "program-1", week: 2, days: ["Daily"] }];
+    const now = new Date("2026-09-10T18:00:00");
+    expect(calculateWorkoutConsistency(recent, daily, now).currentStreak).toBe(7);
+    expect(calculateWorkoutConsistency(recent, daily, now, all).currentStreak).toBe(22);
   });
 });

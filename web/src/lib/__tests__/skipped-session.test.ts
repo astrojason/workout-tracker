@@ -13,7 +13,8 @@ vi.mock("@/lib/firebase", () => ({ db: {} }));
 
 vi.mock("firebase/firestore", () => ({
   collection: vi.fn((_db, ...segments: string[]) => ({ __col: segments.join("/") })),
-  doc: vi.fn((col: { __col: string }, id: string) => ({ __doc: `${col.__col}/${id}` })),
+  doc: vi.fn((col: { __col: string }, ...ids: string[]) =>
+    ids.length === 0 ? { __doc: `${col.__col}/session-skip-1`, id: "session-skip-1" } : { __doc: [col.__col ?? "", ...ids].join("/"), id: ids.at(-1) }),
   query: vi.fn((col: unknown, ...filters: unknown[]) => ({ __col: col, filters })),
   where: vi.fn((field: string, op: string, value: unknown) => ({ field, op, value })),
   orderBy: vi.fn((field: string, dir?: string) => ({ orderBy: field, dir })),
@@ -22,7 +23,10 @@ vi.mock("firebase/firestore", () => ({
   updateDoc: vi.fn(),
   writeBatch: vi.fn(),
   setDoc: vi.fn(),
-  addDoc: addDocMock,
+  addDoc: vi.fn(),
+  // The skip is written in a transaction with the training-days summary (absent here).
+  runTransaction: async (_db: unknown, fn: (tx: unknown) => Promise<void>) =>
+    fn({ get: async () => ({ exists: () => false, data: () => undefined }), set: addDocMock }),
   deleteDoc: vi.fn(),
   onSnapshot: vi.fn(),
   limit: vi.fn(),
@@ -42,8 +46,6 @@ beforeEach(() => {
 
 describe("saveSkippedSession", () => {
   it("writes a session doc marked skipped, with no sets and no duration", async () => {
-    addDocMock.mockResolvedValue({ id: "session-skip-1" });
-
     const id = await saveSkippedSession("user-1", {
       programId: "prog-1",
       programName: "Test Program",

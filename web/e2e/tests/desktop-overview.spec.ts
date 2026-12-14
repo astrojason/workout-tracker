@@ -127,6 +127,8 @@ test.describe("desktop overview", () => {
     const card = page.getByRole("region", { name: "Consistency" });
     await expect(card).toContainText("5 day streak");
     await expect(card).toContainText("This week: 2/4 planned sessions");
+    // The preview's streak survived one missed day.
+    await expect(card.getByRole("status")).toHaveText("You missed yesterday. Don't miss twice: train today.");
   });
 
   test("recent sessions link to their detail pages and progression changes are listed", async ({ page }) => {
