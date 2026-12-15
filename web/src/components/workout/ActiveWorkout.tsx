@@ -394,7 +394,7 @@ export function ActiveWorkout({
         {nextExercise && (
           <div className="bg-gray-900/60 rounded-xl px-3 py-2 border border-gray-800/50 text-sm text-gray-300 truncate">
             <span className="text-xs text-gray-500 mr-2">Up Next</span>
-            <span className="font-semibold">{nextExercise.name}</span>
+            <span className="font-semibold">{nextExercise.phase === "warmup" ? "Warm-up: " : ""}{nextExercise.name}</span>
             {(session.resolvedWeights[nextExercise.id] ?? 0) > 0 && (
               <span className="text-xs text-gray-500"> &middot; {session.resolvedWeights[nextExercise.id]} lbs &middot; {nextExercise.sets} sets</span>
             )}

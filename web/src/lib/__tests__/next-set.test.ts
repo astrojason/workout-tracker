@@ -15,13 +15,19 @@ const session = (o: Partial<ActiveSession> = {}): ActiveSession => ({
 
 describe("nextSetSummary", () => {
   it("describes the next set of the same exercise with its weight and reps", () => {
-    expect(nextSetSummary(session())).toEqual({ label: "Next Set", detail: "Bench - Set 2 of 3", weight: 135, reps: "8–10 reps" });
+    expect(nextSetSummary(session())).toEqual({ label: "Next Set", detail: "Bench - Set 2 of 3", warmup: false, weight: 135, reps: "8–10 reps" });
   });
   it("describes the first set of the next exercise", () => {
     const s = nextSetSummary(session({ currentExerciseIndex: 1, currentSetNumber: 1 }))!;
     expect(s.label).toBe("Up Next");
     expect(s.detail).toBe("Row - Set 1 of 3");
     expect(weightAndReps(s)).toBe("12 reps");
+  });
+  it("says when the next set is a warm-up", () => {
+    const s = nextSetSummary(session({ currentSetNumber: 1, completedSets: [], workout: { ...session().workout, exercises: [ex({ phase: "warmup" })] } }))!;
+    expect(s.warmup).toBe(true);
+    expect(s.detail).toBe("Warm-up: Bench - Set 1 of 3");
+    expect(nextSetSummary(session())!.warmup).toBe(false);
   });
   it("uses a custom set's own reps and weight", () => {
     const s = nextSetSummary(session({ insertedSet: { exerciseId: "bench", reps: 5, weight: 115 } }))!;

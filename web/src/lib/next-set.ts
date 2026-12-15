@@ -8,6 +8,7 @@ import { currentSetView } from "./inserted-set";
 export interface NextSetSummary {
   label: "Next Set" | "Up Next";
   detail: string;   // e.g. "Bench Press - Set 2 of 3"
+  warmup: boolean;  // the next set is a warm-up set
   weight: number;
   reps: string;     // e.g. "8–10 reps", "45s", "AMRAP"
 }
@@ -19,7 +20,8 @@ export function nextSetSummary(session: ActiveSession): NextSetSummary | null {
   const started = session.completedSets.some((s) => s.exerciseOrder === exercise.order);
   return {
     label: started || session.currentSetNumber > 1 ? "Next Set" : "Up Next",
-    detail: `${exercise.name} - Set ${session.currentSetNumber} of ${exercise.sets}`,
+    detail: `${exercise.phase === "warmup" ? "Warm-up: " : ""}${exercise.name} - Set ${session.currentSetNumber} of ${exercise.sets}`,
+    warmup: exercise.phase === "warmup",
     weight,
     reps: repTargetDisplay(exercise.repMin, exercise.repMax, exercise, session.currentSetNumber),
   };

@@ -6,11 +6,6 @@
 
 ## Features
 
-- Warm-ups:
-  - Skip the warm-up when the exercise works the same muscle group as the previous exercise
-  - Let an exercise be marked as not needing a warm-up (e.g. Assisted Pull-ups)
-  - Fewer warm-up sets for light working weights
-  - The "Up next" dialog should say when the next set is a warm-up
 - Failed sets:
   - Auto-fail a set when the logged reps are below the prescribed reps
   - Double the rest time after a failed set
