@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 // Newest first. Add an entry here whenever package.json's version is bumped.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.65.1',
+    date: '2026-12-14',
+    changes: [
+      "Changelog text is readable again on a light-mode device.",
+    ],
+  },
+  {
     version: '1.65.0',
     date: '2026-12-14',
     changes: [
