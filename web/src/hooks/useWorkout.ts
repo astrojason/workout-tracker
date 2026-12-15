@@ -402,9 +402,11 @@ export function useWorkout(userId: string | null) {
     // rest timer. The timer only flips isResting → false; it never moves
     // currentSetNumber or currentExerciseIndex. This prevents double-advance
     // bugs caused by stale closures or rapid state updates.
-    const betweenSetRest = currentExercise.restSeconds;
+    // A failed set earns double rest (only where there is rest to double).
+    const restFactor = failed ? 2 : 1;
+    const betweenSetRest = currentExercise.restSeconds * restFactor;
     const nextExercise = session.workout.exercises[session.currentExerciseIndex + 1];
-    const betweenExerciseRest = nextExercise ? restBeforeNextExercise(currentExercise, nextExercise) : 0;
+    const betweenExerciseRest = nextExercise ? restBeforeNextExercise(currentExercise, nextExercise) * restFactor : 0;
     if (onInsertedSet && setsRemaining > 0) {
       // The planned set this custom set pushed back is next, at the plan's own weight:
       // a custom set's weight or rating never carries into it.

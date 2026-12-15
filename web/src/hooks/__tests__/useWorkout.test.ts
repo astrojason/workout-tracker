@@ -323,6 +323,16 @@ describe("useWorkout", () => {
     expect(result.current.session!.completedSets[0].completed).toBe(false);
   });
 
+  it("doubles the rest after a failed set", async () => {
+    const exercise = makeExercise({ sets: 3, restSeconds: 60 });
+    const workout = makeWorkout({ exercises: [exercise] });
+    const { result } = renderHook(() => useWorkout("user-1"));
+    await act(async () => { await result.current.startWorkout(workout, getDefinitions()); });
+    act(() => { result.current.completeSet(5, 135, true, "normal"); });
+    expect(result.current.session!.restTimeRemaining).toBeGreaterThan(60);
+    expect(result.current.session!.restTimeRemaining).toBeLessThanOrEqual(120);
+  });
+
   it("advances set number when no rest time", async () => {
     const exercise = makeExercise({ sets: 3, restSeconds: 0 });
     const workout = makeWorkout({ exercises: [exercise] });

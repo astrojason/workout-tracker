@@ -38,3 +38,25 @@ describe("SetCompletionModal number fields", () => {
     expect(onSave.mock.calls[0][1]).toBe(140);
   });
 });
+
+describe("SetCompletionModal auto-fail", () => {
+  it("marks the set failed when the reps are below the prescribed minimum", () => {
+    const { reps, onSave } = open();
+    fireEvent.change(reps, { target: { value: "5" } });
+    fireEvent.click(screen.getByRole("button", { name: /^(save|done|log)/i }));
+    expect(onSave.mock.calls[0][2]).toBe(true);
+  });
+  it("does not fail a set at or above the minimum", () => {
+    const { reps, onSave } = open();
+    fireEvent.change(reps, { target: { value: "6" } });
+    fireEvent.click(screen.getByRole("button", { name: /^(save|done|log)/i }));
+    expect(onSave.mock.calls[0][2]).toBe(false);
+  });
+  it("lets you turn the failed toggle back off after it was set automatically", () => {
+    const { reps, onSave } = open();
+    fireEvent.change(reps, { target: { value: "5" } });
+    fireEvent.click(screen.getByRole("switch", { name: "Failed Set" }));
+    fireEvent.click(screen.getByRole("button", { name: /^(save|done|log)/i }));
+    expect(onSave.mock.calls[0][2]).toBe(false);
+  });
+});

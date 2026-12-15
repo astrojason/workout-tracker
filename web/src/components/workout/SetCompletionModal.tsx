@@ -22,9 +22,11 @@ export function SetCompletionModal({
   const defaultReps = initialReps ?? (exercise.repMax.type === "count" ? exercise.repMax.value : exercise.repMin);
   const { text: repsText, value: reps, setText: setRepsText, setValue: setReps } = useNumberInput(defaultReps, { integer: true });
   const { text: weightText, value: weight, setText: setWeightText } = useNumberInput(targetWeight);
-  const [failed, setFailed] = useState(false);
+  // Below the prescribed reps counts as failed, until the user flips the toggle themselves.
+  const [failedChoice, setFailedChoice] = useState<boolean | null>(null);
   // An AMRAP set is meant to be hard by design, so it isn't rated: it's always recorded as hard.
   const isAmrap = exercise.repMax.type === "failure" || (exercise.lastSetAmrap === true && setNumber === exercise.sets);
+  const failed = failedChoice ?? (!isTimeBased(exercise) && !isAmrap && reps < exercise.repMin);
   const [rating, setRating] = useState<"easy" | "normal" | "hard">(isAmrap ? "hard" : "normal");
   const [notes, setNotes] = useState("");
 
@@ -128,7 +130,10 @@ export function SetCompletionModal({
         <div className="mb-5 flex items-center justify-between">
           <span className="text-sm text-gray-400">Failed Set</span>
           <button
-            onClick={() => setFailed(!failed)}
+            role="switch"
+            aria-checked={failed}
+            aria-label="Failed Set"
+            onClick={() => setFailedChoice(!failed)}
             className={`w-12 h-7 rounded-full transition ${
               failed ? "bg-red-500" : "bg-gray-700"
             } relative`}
