@@ -37,6 +37,17 @@ test.describe("history workspace", () => {
     await expect(detail(page).getByLabel("Weight, Bench Press set 1")).toHaveValue("150");
   });
 
+  test("a bodyweight set reads as BW, not 0 lb, and counts as a working set", async ({ page }) => {
+    await list(page).filter({ hasText: "Thursday" }).click();
+    const row = detail(page).getByRole("row").filter({ has: page.getByLabel("Weight, Push-ups set 1") });
+    await expect(row).toContainText("BW × 10");
+    await expect(row).not.toContainText("0 lb");
+    await expect(detail(page).getByLabel("Weight, Push-ups set 1")).toHaveValue("");
+    await expect(detail(page).getByLabel("Weight, Push-ups set 1")).toHaveAttribute("placeholder", "BW");
+    await expect(detail(page).getByText("Working sets").locator("..")).toContainText("2");
+    await expect(page.getByText("unsaved change")).toHaveCount(0);
+  });
+
   test("an edit is saved with progress and then success", async ({ page }) => {
     await detail(page).getByLabel("Weight, Back Squat set 1").fill("230");
     await expect(page.getByText("1 unsaved change")).toBeVisible();

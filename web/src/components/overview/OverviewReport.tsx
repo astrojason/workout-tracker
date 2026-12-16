@@ -6,7 +6,7 @@ import type { BodyMeasurementDoc, ExerciseDefinition, Program, WorkoutSessionDoc
 import { formatDuration, scopeDefinitions } from "@/lib/types";
 import { useError } from "@/components/providers/ErrorProvider";
 import {
-  bodyweightTrend, buildOverview, dailyStatus, formatChange, formatMeasure, isWorkingSet, rangeStart, sessionDate, sessionVolume,
+  bodyweightTrend, buildOverview, dailyStatus, formatChange, formatMeasure, isLoggedWorkSet, rangeStart, sessionDate, sessionVolume,
 } from "@/lib/overview-stats";
 import type { DayStatus, LiftSummary } from "@/lib/overview-stats";
 import { missWarning, type WorkoutConsistency } from "@/lib/workout-consistency";
@@ -456,7 +456,7 @@ export function OverviewReport(props: OverviewReportProps) {
                           </Link>
                         </td>
                         <td className="px-3 py-2.5">{s.programName} &middot; {s.dayOfWeek} &middot; W{s.week}</td>
-                        <td className="px-3 py-2.5 text-right">{(s.sets ?? []).filter(isWorkingSet).length}</td>
+                        <td className="px-3 py-2.5 text-right">{(s.sets ?? []).filter(isLoggedWorkSet).length}</td>
                         <td className="px-3 py-2.5 text-right">{vol > 0 ? `${fmt(vol)} lb` : "—"}</td>
                         <td className="px-3 py-2.5 text-right">{s.skipped ? "—" : formatDuration(s.durationSeconds)}</td>
                         <td className="px-5 py-2.5">

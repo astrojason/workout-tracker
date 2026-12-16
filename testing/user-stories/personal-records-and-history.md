@@ -49,3 +49,4 @@ Three PR types are checked per exercise after every session:
 - Sets with weight = 0 are excluded
 - Time-based exercises display duration instead of weight
 - Bodyweight exercises display max reps instead of weight
+- In a logged session, a set with no weight reads as BW (not 0 lb) and its load field is blank; "Working sets" counts every completed non-warm-up set, bodyweight and timed included (volume counts loaded sets only)

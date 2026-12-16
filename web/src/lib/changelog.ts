@@ -7,6 +7,14 @@ export type ChangelogEntry = {
 // Newest first. Add an entry here whenever package.json's version is bumped.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.65.2',
+    date: '2026-12-16',
+    changes: [
+      "History shows bodyweight sets as BW instead of 0 lb.",
+      "Working sets now counts bodyweight and timed sets, so a bodyweight workout no longer reads 0.",
+    ],
+  },
+  {
     version: '1.65.1',
     date: '2026-12-14',
     changes: [

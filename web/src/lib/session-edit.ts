@@ -7,7 +7,7 @@ export type DraftStatus = "done" | "failed" | "skipped";
 
 export interface SetDraft {
   id: string;
-  weight: string;
+  weight: string;    // blank = no load (bodyweight, bands)
   reps: string;      // reps, or seconds for a timed exercise
   rating: "" | "easy" | "normal" | "hard";
   status: DraftStatus;
@@ -17,7 +17,8 @@ export interface SetDraft {
 export function toDraft(set: CompletedSet): SetDraft {
   return {
     id: set.id,
-    weight: String(set.actualWeight),
+    // Assisted pull-ups count bands, so their 0 is a real value ("no assist") and stays.
+    weight: set.actualWeight === 0 && set.equipmentType !== "assisted_pullup" ? "" : String(set.actualWeight),
     reps: String(set.actualReps),
     rating: set.rating ?? "",
     status: set.skipped ? "skipped" : set.completed ? "done" : "failed",
@@ -28,7 +29,7 @@ export function toDraft(set: CompletedSet): SetDraft {
 const isNumber = (text: string) => text.trim() !== "" && Number.isFinite(Number(text.trim()));
 
 export function draftError(draft: SetDraft): string | null {
-  if (!isNumber(draft.weight) || Number(draft.weight) < 0) return "Weight must be a number of 0 or more";
+  if (draft.weight.trim() !== "" && (!isNumber(draft.weight) || Number(draft.weight) < 0)) return "Weight must be a number of 0 or more";
   if (!isNumber(draft.reps) || Number(draft.reps) < 0 || !Number.isInteger(Number(draft.reps))) return "Reps must be a whole number of 0 or more";
   return null;
 }

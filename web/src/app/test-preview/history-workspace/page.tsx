@@ -29,7 +29,11 @@ const initial: WorkoutSessionDoc[] = [
   },
   {
     id: "h2", programId: "p1", programName: "Block B", week: 6, dayOfWeek: "Thursday", date: ago(3), completed: false, durationSeconds: 1500,
-    sets: [set("b2", "Bench Press", 1, 1, 150, 5)],
+    sets: [
+      set("b2", "Bench Press", 1, 1, 150, 5),
+      // As a custom workout stores a bodyweight set: weight 0, no library definition.
+      set("u1", "Push-ups", 2, 1, 0, 10, { definitionId: undefined, equipmentType: undefined, targetReps: 10 }),
+    ],
   },
   { id: "h3", programId: "p1", programName: "Block B", week: 6, dayOfWeek: "Tuesday", date: ago(5), completed: false, skipped: true, durationSeconds: 0, sets: [] },
 ];

@@ -39,18 +39,18 @@ function session(id: string, date: string, sets: CompletedSet[], overrides: Part
 }
 
 describe("buildOverview", () => {
-  it("counts volume from completed working sets only", () => {
+  it("counts volume from loaded sets, and working sets whatever the load", () => {
     const s = session("a", "2026-11-23", [
       set({ actualWeight: 200, actualReps: 5 }),                        // 1000
       set({ actualWeight: 100, actualReps: 5, phase: "warmup" }),      // warm-up: ignored
       set({ actualWeight: 200, actualReps: 0, completed: false }),     // failed: ignored
       set({ actualWeight: 200, actualReps: 5, skipped: true }),        // skipped: ignored
-      set({ actualWeight: 0, actualReps: 10, equipmentType: "bodyweight" }), // no load: ignored
-      set({ actualWeight: 30, actualReps: 60, isTimeBased: true }),    // time-based: ignored
+      set({ actualWeight: 0, actualReps: 10, equipmentType: "bodyweight" }), // no load: a working set, no volume
+      set({ actualWeight: 30, actualReps: 60, isTimeBased: true }),    // time-based: a working set, no volume
     ]);
     const o = buildOverview([s], { weeks: 4, now: NOW });
     expect(o.volume.current).toBe(1000);
-    expect(o.workingSets.current).toBe(1);
+    expect(o.workingSets.current).toBe(3);
   });
 
   it("splits the range from the equal period before it", () => {

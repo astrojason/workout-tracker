@@ -77,8 +77,9 @@ export function rangeStart(weeks: number, now: Date): Date {
   return addDays(startOfWeek(now), -7 * (weeks - 1));
 }
 
-// A set that counts toward volume and lift trends: lifted (not failed or skipped), a working set
-// (not a warm-up), loaded, and counted in reps rather than seconds.
+// A set that counts toward volume: lifted (not failed or skipped), a working set
+// (not a warm-up), loaded, and counted in reps rather than seconds. To count working sets
+// (bodyweight and timed included), use isLoggedWorkSet.
 // Assisted pull-ups store a band count in actualWeight, so they never count as pounds lifted.
 export function isWorkingSet(s: CompletedSet): boolean {
   return isLoggedWorkSet(s) && !s.isTimeBased && s.equipmentType !== "assisted_pullup" && s.actualWeight > 0;
@@ -140,7 +141,7 @@ function isFinished(session: WorkoutSessionDoc): boolean {
 
 function periodTotals(sessions: WorkoutSessionDoc[]) {
   const finished = sessions.filter(isFinished);
-  const working = sessions.flatMap((s) => (s.sets ?? []).filter(isWorkingSet));
+  const working = sessions.flatMap((s) => (s.sets ?? []).filter(isLoggedWorkSet));
   return {
     sessions: finished.length,
     volume: sessions.reduce((sum, s) => sum + sessionVolume(s), 0),

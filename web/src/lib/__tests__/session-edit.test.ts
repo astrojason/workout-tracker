@@ -18,6 +18,20 @@ describe("toDraft", () => {
   });
 });
 
+describe("bodyweight drafts", () => {
+  it("leaves the load blank for a set with no weight, and saves it back as 0", () => {
+    const bw = set({ actualWeight: 0, targetWeight: 0 });
+    expect(toDraft(bw).weight).toBe("");
+    expect(draftError(toDraft(bw))).toBeNull();
+    const [result] = applyDrafts([bw], [{ ...toDraft(bw), reps: "12" }], new Set());
+    expect(result).toMatchObject({ actualWeight: 0, actualReps: 12 });
+  });
+
+  it("keeps 0 for assisted pull-ups, where it means no bands", () => {
+    expect(toDraft(set({ actualWeight: 0, equipmentType: "assisted_pullup" })).weight).toBe("0");
+  });
+});
+
 describe("draftError", () => {
   it("accepts a weight of 0 or more and whole reps", () => {
     expect(draftError(toDraft(set()))).toBeNull();

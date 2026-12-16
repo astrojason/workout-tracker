@@ -5,14 +5,14 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { variantLabel } from "@/lib/workout-variants";
 import type { CompletedSet, ExerciseDefinition, PRResult, WorkoutSessionDoc } from "@/lib/types";
-import { formatDuration } from "@/lib/types";
+import { formatDuration, setLoadLabel } from "@/lib/types";
 import { useError } from "@/components/providers/ErrorProvider";
 import { ConfirmDeleteModal } from "@/components/ui/ConfirmDeleteModal";
 import { CopySessionButton } from "@/components/history/CopySessionButton";
 import { AddExerciseForm } from "@/components/history/AddExerciseForm";
 import { DeleteExerciseModal } from "@/components/history/DeleteExerciseModal";
 import { groupSetsByOccurrence, type SetGroup } from "@/lib/set-groups";
-import { formatMeasure, isWorkingSet, sessionDate } from "@/lib/overview-stats";
+import { formatMeasure, isLoggedWorkSet, isWorkingSet, sessionDate } from "@/lib/overview-stats";
 import { applyDrafts, countChanges, draftError, isDraftChanged, toDraft } from "@/lib/session-edit";
 import type { SetDraft } from "@/lib/session-edit";
 
@@ -126,8 +126,7 @@ export function SessionEditor({ showSessionLink = true, session, definitions, on
   const groups = groupSetsByOccurrence(visible);
   const status = statusOf(session);
   const date = sessionDate(session.date);
-  const working = visible.filter(isWorkingSet);
-  const volume = working.reduce((n, s) => n + s.actualWeight * s.actualReps, 0);
+  const volume = visible.filter(isWorkingSet).reduce((n, s) => n + s.actualWeight * s.actualReps, 0);
   const busy = saveState === "saving" || deleting;
 
   return (
@@ -167,7 +166,7 @@ export function SessionEditor({ showSessionLink = true, session, definitions, on
       <div className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(150px,1fr))]">
         {[
           ["Volume", volume > 0 ? `${fmt(volume)} lb` : "—"],
-          ["Working sets", String(working.length)],
+          ["Working sets", String(visible.filter(isLoggedWorkSet).length)],
           ["Duration", session.skipped ? "—" : formatDuration(session.durationSeconds)],
           ["Status", STATUS_LABEL[status]],
         ].map(([label, value]) => (
@@ -227,13 +226,13 @@ export function SessionEditor({ showSessionLink = true, session, definitions, on
                       </td>
                       <td className="px-2 py-1.5 max-lg:px-4 lg:text-right text-gray-400">
                         <span aria-hidden="true" className="lg:hidden block text-xs text-gray-500">Target</span>
-                        {timed ? formatMeasure("time", s.targetReps) : `${bands ? formatMeasure("bands", s.targetWeight) : `${fmt(s.targetWeight)} lb`} × ${s.targetReps}`}
+                        {timed ? formatMeasure("time", s.targetReps) : `${bands ? formatMeasure("bands", s.targetWeight) : setLoadLabel({ ...s, actualWeight: s.targetWeight })} × ${s.targetReps}`}
                       </td>
                       <td className="px-2 py-1.5 max-lg:px-4 lg:text-right">
                         <span aria-hidden="true" className="lg:hidden block text-xs text-gray-500">Load</span>
                         {timed ? <span className="text-gray-500">—</span> : (
                           <span className="inline-flex items-center gap-1">
-                            <input aria-label={`Weight, ${label}`} value={d.weight} disabled={busy} inputMode="decimal" onChange={(e) => edit(s.id, { weight: e.target.value })} className={`${cell} w-16 text-right font-semibold ${error?.startsWith("Weight") ? "border-red-500" : "border-gray-700"}`} />
+                            <input aria-label={`Weight, ${label}`} value={d.weight} disabled={busy} inputMode="decimal" placeholder={bands ? "0" : "BW"} onChange={(e) => edit(s.id, { weight: e.target.value })} className={`${cell} w-16 text-right font-semibold ${error?.startsWith("Weight") ? "border-red-500" : "border-gray-700"}`} />
                             <span className="text-xs text-gray-400 w-8 text-left">{bands ? "bands" : "lb"}</span>
                           </span>
                         )}
