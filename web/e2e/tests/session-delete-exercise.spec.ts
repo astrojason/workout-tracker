@@ -35,7 +35,7 @@ test("a logged set's difficulty can be changed on a phone", async ({ page }) => 
 });
 
 test("every field fits the phone screen without sideways scrolling", async ({ page }) => {
-  for (const field of ["Weight", "Reps", "Rating", "Status", "Notes"]) {
+  for (const field of ["Weight", "Reps", "Rating", "Status", "Add note"]) {
     const box = await page.getByLabel(`${field}, Squat set 1`).boundingBox();
     expect(box!.x + box!.width).toBeLessThanOrEqual(390);
   }

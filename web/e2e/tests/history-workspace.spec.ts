@@ -216,7 +216,7 @@ test.describe("history workspace: narrow screens", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(page.getByLabel("Rating, Bench Press set 1")).toHaveValue("hard");
     await expect(page.getByLabel("Filter sessions")).toBeVisible();
-    const box = await page.getByLabel("Notes, Bench Press set 1").boundingBox();
+    const box = await page.getByRole("button", { name: "Add note, Bench Press set 1" }).boundingBox();
     expect(box!.x + box!.width).toBeLessThanOrEqual(390);
   });
 

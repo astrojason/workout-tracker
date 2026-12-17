@@ -11,6 +11,7 @@ import { ConfirmDeleteModal } from "@/components/ui/ConfirmDeleteModal";
 import { CopySessionButton } from "@/components/history/CopySessionButton";
 import { AddExerciseForm } from "@/components/history/AddExerciseForm";
 import { DeleteExerciseModal } from "@/components/history/DeleteExerciseModal";
+import { SetNoteButton } from "@/components/history/SetNoteButton";
 import { groupSetsByOccurrence, type SetGroup } from "@/lib/set-groups";
 import { formatMeasure, isLoggedWorkSet, isWorkingSet, sessionDate } from "@/lib/overview-stats";
 import { applyDrafts, countChanges, draftError, isDraftChanged, toDraft } from "@/lib/session-edit";
@@ -25,7 +26,7 @@ export const STATUS_STYLE = { completed: "text-green-400", partial: "text-gray-3
 type Confirm = { kind: "discard" } | { kind: "remove"; set: CompletedSet } | { kind: "delete" };
 
 // One logged session, editable. Desktop History and the session page both use it; narrow screens
-// stack each set into a card (CSS only), so the two can't drift apart in what they let you do.
+// (and any width too tight for the table) stack each set into a card (CSS only), so the two can't drift apart in what they let you do.
 export function SessionEditor({ showSessionLink = true, session, definitions, onDirtyChange, onSave, onDelete, onAddExercise, onDeleteExercise, onExerciseDeleted }: {
   showSessionLink?: boolean; // off on the session page itself
   session: WorkoutSessionDoc;
@@ -181,9 +182,9 @@ export function SessionEditor({ showSessionLink = true, session, definitions, on
         {groups.length === 0 ? (
           <p className="px-5 py-8 text-center text-gray-500">{session.skipped ? "Marked as skipped — no sets recorded." : "No sets recorded."}</p>
         ) : (
-          <div className="relative overflow-x-auto">
-            <table className="w-full text-sm tabular-nums max-lg:block">
-              <thead className="max-lg:hidden">
+          <div className="@container relative overflow-x-auto">
+            <table className="w-full text-sm tabular-nums @max-3xl:block">
+              <thead className="@max-3xl:hidden">
                 <tr className="text-xs text-gray-400 bg-gray-800/40 text-left whitespace-nowrap">
                   <th scope="col" className="px-4 py-2.5 font-semibold">Exercise</th>
                   <th scope="col" className="px-2 py-2.5 font-semibold text-right">Set</th>
@@ -192,11 +193,11 @@ export function SessionEditor({ showSessionLink = true, session, definitions, on
                   <th scope="col" className="px-2 py-2.5 font-semibold text-right">Reps / time</th>
                   <th scope="col" className="px-2 py-2.5 font-semibold">Rating</th>
                   <th scope="col" className="px-2 py-2.5 font-semibold">Status</th>
-                  <th scope="col" className="px-2 py-2.5 font-semibold">Notes</th>
+                  <th scope="col" className="px-2 py-2.5 font-semibold">Note</th>
                   <th scope="col" className="px-4 py-2.5"><span className="sr-only">Remove</span></th>
                 </tr>
               </thead>
-              <tbody className="max-lg:block">
+              <tbody className="@max-3xl:block">
                 {groups.flatMap((g) => g.sets.map((s, i) => {
                   const d = byId.get(s.id) ?? toDraft(s); // a just-added set gets its draft on the next effect
                   const error = draftError(d);
@@ -206,8 +207,8 @@ export function SessionEditor({ showSessionLink = true, session, definitions, on
                   const label = `${s.exerciseName} set ${s.setNumber}`;
                   const cell = "h-8 rounded-lg border bg-gray-800 px-2 outline-none focus:border-indigo-500 disabled:opacity-60";
                   return [
-                    <tr key={s.id} className={`lg:whitespace-nowrap max-lg:grid max-lg:grid-cols-2 max-lg:py-2 border-t ${i === 0 ? "border-gray-800" : "border-gray-800/40"} ${changed ? "bg-amber-500/5" : "odd:bg-gray-500/10"} hover:bg-gray-500/20 transition-colors`}>
-                      <td className={`px-4 py-1.5 max-lg:col-span-2 ${i === 0 ? "" : "max-lg:hidden"}`}>
+                    <tr key={s.id} className={`@3xl:whitespace-nowrap @max-3xl:grid @max-3xl:grid-cols-2 @max-3xl:py-2 border-t ${i === 0 ? "border-gray-800" : "border-gray-800/40"} ${changed ? "bg-amber-500/5" : "odd:bg-gray-500/10"} hover:bg-gray-500/20 transition-colors`}>
+                      <td className={`px-4 py-1.5 @3xl:whitespace-normal @max-3xl:col-span-2 ${i === 0 ? "" : "@max-3xl:hidden"}`}>
                         {i === 0 && (
                           <Link href={`/exercise/${encodeURIComponent(g.exerciseName)}`} className="font-semibold text-indigo-400 hover:text-indigo-300">{g.name}</Link>
                         )}
@@ -217,19 +218,19 @@ export function SessionEditor({ showSessionLink = true, session, definitions, on
                           </button>
                         )}
                       </td>
-                      <td className="px-2 py-1.5 max-lg:px-4 lg:text-right text-gray-400">
-                        <span aria-hidden="true" className="lg:hidden block text-xs text-gray-500">Set</span>
+                      <td className="px-2 py-1.5 @max-3xl:px-4 @3xl:text-right text-gray-400">
+                        <span aria-hidden="true" className="@3xl:hidden block text-xs text-gray-500">Set</span>
                         <span className="inline-flex items-center gap-1.5">
                           {changed && <span title="Edited, not saved" className="h-1.5 w-1.5 rounded-full bg-amber-400" />}
                           {s.setNumber}
                         </span>
                       </td>
-                      <td className="px-2 py-1.5 max-lg:px-4 lg:text-right text-gray-400">
-                        <span aria-hidden="true" className="lg:hidden block text-xs text-gray-500">Target</span>
+                      <td className="px-2 py-1.5 @max-3xl:px-4 @3xl:text-right text-gray-400">
+                        <span aria-hidden="true" className="@3xl:hidden block text-xs text-gray-500">Target</span>
                         {timed ? formatMeasure("time", s.targetReps) : `${bands ? formatMeasure("bands", s.targetWeight) : setLoadLabel({ ...s, actualWeight: s.targetWeight })} × ${s.targetReps}`}
                       </td>
-                      <td className="px-2 py-1.5 max-lg:px-4 lg:text-right">
-                        <span aria-hidden="true" className="lg:hidden block text-xs text-gray-500">Load</span>
+                      <td className="px-2 py-1.5 @max-3xl:px-4 @3xl:text-right">
+                        <span aria-hidden="true" className="@3xl:hidden block text-xs text-gray-500">Load</span>
                         {timed ? <span className="text-gray-500">—</span> : (
                           <span className="inline-flex items-center gap-1">
                             <input aria-label={`Weight, ${label}`} value={d.weight} disabled={busy} inputMode="decimal" placeholder={bands ? "0" : "BW"} onChange={(e) => edit(s.id, { weight: e.target.value })} className={`${cell} w-16 text-right font-semibold ${error?.startsWith("Weight") ? "border-red-500" : "border-gray-700"}`} />
@@ -237,37 +238,37 @@ export function SessionEditor({ showSessionLink = true, session, definitions, on
                           </span>
                         )}
                       </td>
-                      <td className="px-2 py-1.5 max-lg:px-4 lg:text-right">
-                        <span aria-hidden="true" className="lg:hidden block text-xs text-gray-500">Reps / time</span>
+                      <td className="px-2 py-1.5 @max-3xl:px-4 @3xl:text-right">
+                        <span aria-hidden="true" className="@3xl:hidden block text-xs text-gray-500">Reps / time</span>
                         <span className="inline-flex items-center gap-1">
                           <input aria-label={`${timed ? "Seconds" : "Reps"}, ${label}`} value={d.reps} disabled={busy} inputMode="numeric" onChange={(e) => edit(s.id, { reps: e.target.value })} className={`${cell} w-14 text-right ${error?.startsWith("Reps") ? "border-red-500" : "border-gray-700"}`} />
                           {timed && <span className="text-xs text-gray-400">s</span>}
                         </span>
                       </td>
-                      <td className="px-2 py-1.5 max-lg:px-4">
-                        <span aria-hidden="true" className="lg:hidden block text-xs text-gray-500">Rating</span>
+                      <td className="px-2 py-1.5 @max-3xl:px-4">
+                        <span aria-hidden="true" className="@3xl:hidden block text-xs text-gray-500">Rating</span>
                         <select aria-label={`Rating, ${label}`} value={d.rating} disabled={busy} onChange={(e) => edit(s.id, { rating: e.target.value as SetDraft["rating"] })} className={`${cell} border-gray-700`}>
                           <option value="">—</option><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option>
                         </select>
                       </td>
-                      <td className="px-2 py-1.5 max-lg:px-4">
-                        <span aria-hidden="true" className="lg:hidden block text-xs text-gray-500">Status</span>
+                      <td className="px-2 py-1.5 @max-3xl:px-4">
+                        <span aria-hidden="true" className="@3xl:hidden block text-xs text-gray-500">Status</span>
                         <select aria-label={`Status, ${label}`} value={d.status} disabled={busy} onChange={(e) => edit(s.id, { status: e.target.value as SetDraft["status"] })} className={`${cell} border-gray-700`}>
                           <option value="done">Done</option><option value="failed">Failed</option><option value="skipped">Skipped</option>
                         </select>
                       </td>
-                      <td className="px-2 py-1.5 max-lg:px-4 max-lg:col-span-2">
-                        <span aria-hidden="true" className="lg:hidden block text-xs text-gray-500">Notes</span>
-                        <input aria-label={`Notes, ${label}`} value={d.notes} disabled={busy} placeholder="—" onChange={(e) => edit(s.id, { notes: e.target.value })} className={`${cell} w-40 max-lg:w-full border-gray-700`} />
+                      <td className="px-2 py-1.5 @max-3xl:px-4">
+                        <span aria-hidden="true" className="@3xl:hidden block text-xs text-gray-500">Note</span>
+                        <SetNoteButton label={label} note={d.notes} disabled={busy} onChange={(notes) => edit(s.id, { notes })} />
                       </td>
-                      <td className="px-4 py-1.5 text-right max-lg:col-span-2">
+                      <td className="px-4 py-1.5 text-right">
                         <button type="button" disabled={busy} aria-label={`Remove ${label}`} onClick={() => setConfirm({ kind: "remove", set: s })} className="p-1.5 rounded-lg text-gray-500 hover:text-red-400 hover:bg-gray-800 disabled:opacity-40">
                           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
                         </button>
                       </td>
                     </tr>,
                     error ? (
-                      <tr key={`${s.id}-error`} className="max-lg:block"><td colSpan={9} className="max-lg:block px-4 pb-2 text-right text-xs text-red-400">{error}</td></tr>
+                      <tr key={`${s.id}-error`} className="@max-3xl:block"><td colSpan={9} className="@max-3xl:block px-4 pb-2 text-right text-xs text-red-400">{error}</td></tr>
                     ) : null,
                   ];
                 }))}
