@@ -169,4 +169,26 @@ describe("AMRAP set completion", () => {
     renderAt(1);
     expect(screen.getByRole("button", { name: "Easy" })).toBeInTheDocument();
   });
+  it("defaults a warm-up set's rating to easy", () => {
+    const onCompleteSet = vi.fn();
+    const warm: ResolvedExercise = { ...curls, phase: "warmup", lastSetAmrap: false };
+    const s: ActiveSession = {
+      workout: { id: "w", programId: "p", programName: "Program", week: 1, dayOfWeek: "Thursday", exercises: [warm] },
+      resolvedWeights: { curl: 30 }, currentExerciseIndex: 0, currentSetNumber: 1, completedSets: [],
+      isResting: false, restTimeRemaining: 0, startTime: new Date(), prsAchieved: [],
+    };
+    render(
+      <ActiveWorkout session={s} onCompleteSet={onCompleteSet} onSkipSet={vi.fn()} onSkipRest={vi.fn()} onEndWorkout={vi.fn()}
+        onUpdateWeight={vi.fn()} onUpdateSets={vi.fn()} onInsertSet={vi.fn()} onDismiss={vi.fn()} onPause={vi.fn()} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Complete Set" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(onCompleteSet.mock.calls[0][3]).toBe("easy");
+  });
+
+  it("defaults a working set's rating to normal", () => {
+    const onCompleteSet = renderAt(1);
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(onCompleteSet.mock.calls[0][3]).toBe("normal");
+  });
 });

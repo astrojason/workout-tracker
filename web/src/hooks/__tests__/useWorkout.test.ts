@@ -1171,6 +1171,17 @@ describe("useWorkout", () => {
     expect(result.current.currentWeight).toBe(105);
   });
 
+  it("an 'easy' warm-up set does NOT live-bump the next warm-up set", async () => {
+    const exercise = makeExercise({ sets: 3, restSeconds: 0, progressionRule: "add_5lb", currentWeight: 100, phase: "warmup" });
+    const workout = makeWorkout({ exercises: [exercise] });
+    const { result } = renderHook(() => useWorkout("user-1"));
+    await act(async () => { await result.current.startWorkout(workout, getDefinitions()); });
+
+    act(() => { result.current.completeSet(10, 100, false, "easy"); });
+
+    expect(result.current.currentWeight).toBe(100);
+  });
+
   it("a 'normal' rating does NOT live-bump the next set", async () => {
     const exercise = makeExercise({ sets: 3, restSeconds: 0, progressionRule: "add_5lb", currentWeight: 100 });
     const workout = makeWorkout({ exercises: [exercise] });
