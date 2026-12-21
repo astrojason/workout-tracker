@@ -1241,6 +1241,43 @@ describe("useWorkout", () => {
     );
   });
 
+  it("endWorkout progresses from the weight actually lifted when it was changed mid-workout", async () => {
+    const exercise = makeExercise({ sets: 1, restSeconds: 0, progressionRule: "add_5lb", currentWeight: 70, hardStreak: 2 });
+    const workout = makeWorkout({ exercises: [exercise] });
+    const { result } = renderHook(() => useWorkout("user-1"));
+    await act(async () => { await result.current.startWorkout(workout, getDefinitions()); });
+
+    await act(async () => {
+      result.current.completeSet(10, 140, false, "hard");
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    // Held at the lifted 140 (not the planned 70), and the hard streak starts fresh at the new weight.
+    expect(updateProgramExerciseWeightMock).toHaveBeenCalledWith(
+      "user-1", workout.programId, exercise.definitionId, 140, 1, undefined
+    );
+  });
+
+  it("endWorkout keeps a lifted weight even when the rule never progresses", async () => {
+    const exercise = makeExercise({ sets: 1, restSeconds: 0, progressionRule: "none", currentWeight: 70 });
+    const workout = makeWorkout({ exercises: [exercise] });
+    const { result } = renderHook(() => useWorkout("user-1"));
+    await act(async () => { await result.current.startWorkout(workout, getDefinitions()); });
+
+    await act(async () => {
+      result.current.completeSet(10, 140, false, "normal");
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(updateProgramExerciseWeightMock).toHaveBeenCalledWith(
+      "user-1", workout.programId, exercise.definitionId, 140, 0, undefined
+    );
+  });
+
   it("endWorkout records the before/after weights on the saved session so a delete can undo them", async () => {
     const { saveSession } = await import("@/lib/firestore");
     vi.mocked(saveSession).mockClear();

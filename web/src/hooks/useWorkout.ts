@@ -592,7 +592,11 @@ export function useWorkout(userId: string | null) {
         const daysSincePrevious = previousAt === undefined
           ? undefined
           : Math.floor((session.startTime.getTime() - previousAt) / 86_400_000);
-        const result = computeNextWeight(exercise, finalSet, equipmentConfigRef.current, daysSincePrevious);
+        // Progression starts from the weight actually lifted on the final set, so a weight changed
+        // mid-workout carries forward. A new weight starts a fresh hard streak.
+        const lifted = finalSet.actualWeight > 0 ? finalSet.actualWeight : exercise.currentWeight;
+        const baseline = lifted === exercise.currentWeight ? exercise : { ...exercise, currentWeight: lifted, hardStreak: 0 };
+        const result = computeNextWeight(baseline, finalSet, equipmentConfigRef.current, daysSincePrevious);
         if (result.currentWeight === exercise.currentWeight && result.hardStreak === exercise.hardStreak && result.equipmentDetail === undefined) continue;
         await updateProgramExerciseWeight(userId, session.workout.programId, exercise.definitionId, result.currentWeight, result.hardStreak, result.equipmentDetail);
         // The program's stored band (if any) before and after; undefined fields are left out for Firestore.

@@ -15,7 +15,8 @@
 
 - I can edit the weight for any exercise before or during a set
 - The updated weight applies immediately to the current and all remaining sets of that exercise
-- The change does not affect other exercises or future sessions
+- The change does not affect other exercises
+- When the workout ends, progression starts from the weight of the final working set, so an edited weight carries into future sessions (then the usual easy/normal/hard step applies). A changed weight starts a fresh hard streak. Even an exercise whose rule never progresses keeps the weight last lifted
 - The original planned weight is still recorded as `targetWeight` in the completed set
 
 ## Manual Set Count Override
