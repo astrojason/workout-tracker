@@ -19,6 +19,9 @@ describe("replyScript", () => {
 });
 
 describe("restNotificationContent", () => {
+  it("plays the default sound", () => {
+    expect(restNotificationContent({ nextLabel: "", nextDetail: "" } as never).sound).toBe("default");
+  });
   it("names the next set", () => {
     expect(restNotificationContent({ nextLabel: "Next Set", nextDetail: "Bench - Set 2" } as never).body).toBe("Next Set: Bench - Set 2");
   });

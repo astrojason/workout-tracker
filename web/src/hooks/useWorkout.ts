@@ -21,7 +21,8 @@ import { useSound } from "./useSound";
 import { useError } from "@/components/providers/ErrorProvider";
 import { useNativeMirror } from "./useNativeMirror";
 import { useNativeCommands } from "./useNativeCommands";
-import { notifyRestComplete } from "@/lib/rest-notifications";
+import { notifyRestComplete, restNotificationsEnabled } from "@/lib/rest-notifications";
+import { isNativeApp } from "@/lib/native-bridge";
 import { restBeforeNextExercise } from "@/lib/between-exercise-rest";
 import { buildPreviousPerformanceMap, seedAssistedWeights } from "@/lib/last-performance";
 
@@ -90,6 +91,9 @@ function clearPersistedSession() {
     // localStorage may be unavailable
   }
 }
+
+// How late a rest-end beep may still play; the timer ticks once a second.
+export const LATE_REST_BEEP_MS = 3000;
 
 export function useWorkout(userId: string | null) {
   const { showError } = useError();
@@ -316,7 +320,7 @@ export function useWorkout(userId: string | null) {
     // rather than waiting for a tick that may be a while away.
     if (remaining <= 0) {
       restEndRef.current = null;
-      playTimerComplete();
+      restEndSound(endDate);
       notify();
       setSession((prev) => prev ? { ...prev, isResting: false, restTimeRemaining: 0 } : prev);
       return;
@@ -336,12 +340,22 @@ export function useWorkout(userId: string | null) {
         clearInterval(timerRef.current!);
         timerRef.current = null;
         restEndRef.current = null;
-        playTimerComplete();
+        restEndSound(endDate);
         notify();
         // Only flip the resting flag — position in the workout is already correct.
         setSession((prev) => prev ? { ...prev, isResting: false, restTimeRemaining: 0 } : prev);
       }
     }, 1000);
+  }
+
+  // Beeps when rest ends, but only on time. A rest that ended while the app was hidden
+  // (iOS freezes the page) is caught up silently on return rather than beeping late. In the
+  // iOS app with rest notifications on, iOS's scheduled notification plays the sound instead,
+  // since it keeps time while the phone is locked.
+  function restEndSound(endDate: Date) {
+    if (Date.now() - endDate.getTime() > LATE_REST_BEEP_MS) return;
+    if (isNativeApp() && restNotificationsEnabled()) return;
+    playTimerComplete();
   }
 
   function startRestTimer(seconds: number) {
@@ -426,7 +440,8 @@ export function useWorkout(userId: string | null) {
       // right now — separate from (and in addition to) the end-of-session
       // progression write-back below.
       const loggedWeight = actualWeight > 0 ? actualWeight : currentWeight;
-      const nextWeight = rating === "easy" ? liveEasyBump(loggedWeight, currentExercise, equipmentConfigRef.current) : loggedWeight;
+      // Warm-up sets keep their planned weight: their (default) Easy rating never bumps the next set.
+      const nextWeight = rating === "easy" && currentExercise.phase !== "warmup" ? liveEasyBump(loggedWeight, currentExercise, equipmentConfigRef.current) : loggedWeight;
       const bumpedWeights = { ...updatedSession.resolvedWeights, [currentExercise.id]: nextWeight };
       const nextSession = { ...updatedSession, resolvedWeights: bumpedWeights, currentSetNumber: session.currentSetNumber + 1 };
       if (betweenSetRest > 0) {
@@ -591,7 +606,11 @@ export function useWorkout(userId: string | null) {
         const daysSincePrevious = previousAt === undefined
           ? undefined
           : Math.floor((session.startTime.getTime() - previousAt) / 86_400_000);
-        const result = computeNextWeight(exercise, finalSet, equipmentConfigRef.current, daysSincePrevious);
+        // Progression starts from the weight actually lifted on the final set, so a weight changed
+        // mid-workout carries forward. A new weight starts a fresh hard streak.
+        const lifted = finalSet.actualWeight > 0 ? finalSet.actualWeight : exercise.currentWeight;
+        const baseline = lifted === exercise.currentWeight ? exercise : { ...exercise, currentWeight: lifted, hardStreak: 0 };
+        const result = computeNextWeight(baseline, finalSet, equipmentConfigRef.current, daysSincePrevious);
         if (result.currentWeight === exercise.currentWeight && result.hardStreak === exercise.hardStreak && result.equipmentDetail === undefined) continue;
         await updateProgramExerciseWeight(userId, session.workout.programId, exercise.definitionId, result.currentWeight, result.hardStreak, result.equipmentDetail);
         // The program's stored band (if any) before and after; undefined fields are left out for Firestore.

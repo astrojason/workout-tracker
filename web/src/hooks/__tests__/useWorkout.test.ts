@@ -20,8 +20,10 @@ vi.mock("@/lib/pr-detector", () => ({
 }));
 
 const notifyRestCompleteMock = vi.fn().mockResolvedValue(undefined);
+const restNotificationsEnabledMock = vi.fn(() => false);
 vi.mock("@/lib/rest-notifications", () => ({
   notifyRestComplete: (...args: unknown[]) => notifyRestCompleteMock(...args),
+  restNotificationsEnabled: () => restNotificationsEnabledMock(),
 }));
 
 const playTimerCompleteMock = vi.fn();
@@ -1112,8 +1114,42 @@ describe("useWorkout", () => {
     });
 
     expect(result.current.session!.isResting).toBe(false);
-    expect(playTimerCompleteMock).toHaveBeenCalledTimes(1);
+    // The rest ended long ago: catch up silently rather than beeping late.
+    expect(playTimerCompleteMock).not.toHaveBeenCalled();
     expect(notifyRestCompleteMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("beeps when rest ends on time", async () => {
+    playTimerCompleteMock.mockClear();
+    const exercise = makeExercise({ sets: 3, restSeconds: 60 });
+    const { result } = renderHook(() => useWorkout("user-1"));
+    await act(async () => { await result.current.startWorkout(makeWorkout({ exercises: [exercise] }), getDefinitions()); });
+
+    act(() => { result.current.completeSet(10, 135, false, "normal"); });
+    act(() => { vi.advanceTimersByTime(61_000); });
+
+    expect(result.current.session!.isResting).toBe(false);
+    expect(playTimerCompleteMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves the rest-end sound to iOS in the native app when rest notifications are on", async () => {
+    playTimerCompleteMock.mockClear();
+    (window as unknown as { ReactNativeWebView?: object }).ReactNativeWebView = { postMessage: vi.fn() };
+    restNotificationsEnabledMock.mockReturnValue(true);
+    try {
+      const exercise = makeExercise({ sets: 3, restSeconds: 60 });
+      const { result } = renderHook(() => useWorkout("user-1"));
+      await act(async () => { await result.current.startWorkout(makeWorkout({ exercises: [exercise] }), getDefinitions()); });
+
+      act(() => { result.current.completeSet(10, 135, false, "normal"); });
+      act(() => { vi.advanceTimersByTime(61_000); });
+
+      expect(result.current.session!.isResting).toBe(false);
+      expect(playTimerCompleteMock).not.toHaveBeenCalled();
+    } finally {
+      delete (window as unknown as { ReactNativeWebView?: object }).ReactNativeWebView;
+      restNotificationsEnabledMock.mockReturnValue(false);
+    }
   });
 
   it("reacquires the wake lock if it is released unexpectedly while the session is still active", async () => {
@@ -1169,6 +1205,17 @@ describe("useWorkout", () => {
     // Live bump applies to the very next set of this same exercise, immediately —
     // not just at the next session.
     expect(result.current.currentWeight).toBe(105);
+  });
+
+  it("an 'easy' warm-up set does NOT live-bump the next warm-up set", async () => {
+    const exercise = makeExercise({ sets: 3, restSeconds: 0, progressionRule: "add_5lb", currentWeight: 100, phase: "warmup" });
+    const workout = makeWorkout({ exercises: [exercise] });
+    const { result } = renderHook(() => useWorkout("user-1"));
+    await act(async () => { await result.current.startWorkout(workout, getDefinitions()); });
+
+    act(() => { result.current.completeSet(10, 100, false, "easy"); });
+
+    expect(result.current.currentWeight).toBe(100);
   });
 
   it("a 'normal' rating does NOT live-bump the next set", async () => {
@@ -1227,6 +1274,43 @@ describe("useWorkout", () => {
 
     expect(updateProgramExerciseWeightMock).toHaveBeenCalledWith(
       "user-1", workout.programId, exercise.definitionId, 105, 0, undefined
+    );
+  });
+
+  it("endWorkout progresses from the weight actually lifted when it was changed mid-workout", async () => {
+    const exercise = makeExercise({ sets: 1, restSeconds: 0, progressionRule: "add_5lb", currentWeight: 70, hardStreak: 2 });
+    const workout = makeWorkout({ exercises: [exercise] });
+    const { result } = renderHook(() => useWorkout("user-1"));
+    await act(async () => { await result.current.startWorkout(workout, getDefinitions()); });
+
+    await act(async () => {
+      result.current.completeSet(10, 140, false, "hard");
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    // Held at the lifted 140 (not the planned 70), and the hard streak starts fresh at the new weight.
+    expect(updateProgramExerciseWeightMock).toHaveBeenCalledWith(
+      "user-1", workout.programId, exercise.definitionId, 140, 1, undefined
+    );
+  });
+
+  it("endWorkout keeps a lifted weight even when the rule never progresses", async () => {
+    const exercise = makeExercise({ sets: 1, restSeconds: 0, progressionRule: "none", currentWeight: 70 });
+    const workout = makeWorkout({ exercises: [exercise] });
+    const { result } = renderHook(() => useWorkout("user-1"));
+    await act(async () => { await result.current.startWorkout(workout, getDefinitions()); });
+
+    await act(async () => {
+      result.current.completeSet(10, 140, false, "normal");
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(updateProgramExerciseWeightMock).toHaveBeenCalledWith(
+      "user-1", workout.programId, exercise.definitionId, 140, 0, undefined
     );
   });
 

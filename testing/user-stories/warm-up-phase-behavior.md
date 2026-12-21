@@ -124,3 +124,10 @@ Given Bench Press has a warm-up row and a work row, and its current work weight 
   muscle isn't enough, and warm-up rows don't count as having worked a muscle
 - Checking **Skip Warm-Up Sets** on the exercise in the program editor turns this off
   for that exercise (the option isn't shown on warm-up exercises)
+
+## Warm-Up Set Rating
+
+**As a user completing a warm-up set:**
+
+- The set dialog's rating starts on **Easy** (working sets start on Normal); it can still be changed
+- An Easy warm-up set never live-bumps the weight of the next set

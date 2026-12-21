@@ -27,7 +27,8 @@ export function SetCompletionModal({
   // An AMRAP set is meant to be hard by design, so it isn't rated: it's always recorded as hard.
   const isAmrap = exercise.repMax.type === "failure" || (exercise.lastSetAmrap === true && setNumber === exercise.sets);
   const failed = failedChoice ?? (!isTimeBased(exercise) && !isAmrap && reps < exercise.repMin);
-  const [rating, setRating] = useState<"easy" | "normal" | "hard">(isAmrap ? "hard" : "normal");
+  // Warm-up sets are light by design, so they start out rated Easy.
+  const [rating, setRating] = useState<"easy" | "normal" | "hard">(isAmrap ? "hard" : exercise.phase === "warmup" ? "easy" : "normal");
   const [notes, setNotes] = useState("");
 
   const timeBased = isTimeBased(exercise);

@@ -7,6 +7,16 @@ export type ChangelogEntry = {
 // Newest first. Add an entry here whenever package.json's version is bumped.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.66.1',
+    date: '2026-12-21',
+    changes: [
+      "Warm-up sets now start rated Easy, and an Easy warm-up set no longer raises the next set's weight.",
+      "A weight you change during a workout now carries into the next one: progression starts from your final set's weight.",
+      "iPhone app (1.1.1): the rest-complete notification plays a sound, even while the phone is locked or with the app open.",
+      "A rest that ended while the app was in the background no longer beeps late when you come back.",
+    ],
+  },
+  {
     version: '1.66.0',
     date: '2026-12-16',
     changes: [

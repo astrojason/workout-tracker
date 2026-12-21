@@ -9,10 +9,11 @@ import { parseHomeSummary, restNotificationContent, type BridgeMessage, type Wor
 
 const REST_NOTIFICATION_ID = "rest-complete";
 
-// While the app is open, still show the banner (you may be on another screen or looking away),
-// but stay silent: the web app already plays its own rest-complete sound.
+// While the app is open, still show the banner (you may be on another screen or looking away)
+// and play the sound: in the iOS app this notification is the rest-complete sound, and the web
+// app stays quiet (see restEndSound in web/src/hooks/useWorkout.ts).
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false }),
+  handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
 });
 
 const iosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;

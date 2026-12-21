@@ -36,9 +36,11 @@ export function replyScript(id: number, ok: boolean, value: unknown): string {
   return `window.__nativeReply && window.__nativeReply(${id}, ${ok}, ${JSON.stringify(value ?? null)}); true;`;
 }
 
-export function restNotificationContent(state: WorkoutMirrorState): { title: string; body: string } {
+export function restNotificationContent(state: WorkoutMirrorState): { title: string; body: string; sound: "default" } {
   return {
     title: "Rest complete",
+    // The rest-end sound: iOS plays it on time even while the phone is locked.
+    sound: "default",
     body: state.nextDetail
       ? [`${state.nextLabel}: ${state.nextDetail}`, weightAndReps(state)].filter(Boolean).join("\n")
       : "Time for your next set.",
