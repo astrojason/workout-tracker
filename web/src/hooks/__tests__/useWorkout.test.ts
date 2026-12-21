@@ -20,8 +20,10 @@ vi.mock("@/lib/pr-detector", () => ({
 }));
 
 const notifyRestCompleteMock = vi.fn().mockResolvedValue(undefined);
+const restNotificationsEnabledMock = vi.fn(() => false);
 vi.mock("@/lib/rest-notifications", () => ({
   notifyRestComplete: (...args: unknown[]) => notifyRestCompleteMock(...args),
+  restNotificationsEnabled: () => restNotificationsEnabledMock(),
 }));
 
 const playTimerCompleteMock = vi.fn();
@@ -1112,8 +1114,42 @@ describe("useWorkout", () => {
     });
 
     expect(result.current.session!.isResting).toBe(false);
-    expect(playTimerCompleteMock).toHaveBeenCalledTimes(1);
+    // The rest ended long ago: catch up silently rather than beeping late.
+    expect(playTimerCompleteMock).not.toHaveBeenCalled();
     expect(notifyRestCompleteMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("beeps when rest ends on time", async () => {
+    playTimerCompleteMock.mockClear();
+    const exercise = makeExercise({ sets: 3, restSeconds: 60 });
+    const { result } = renderHook(() => useWorkout("user-1"));
+    await act(async () => { await result.current.startWorkout(makeWorkout({ exercises: [exercise] }), getDefinitions()); });
+
+    act(() => { result.current.completeSet(10, 135, false, "normal"); });
+    act(() => { vi.advanceTimersByTime(61_000); });
+
+    expect(result.current.session!.isResting).toBe(false);
+    expect(playTimerCompleteMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves the rest-end sound to iOS in the native app when rest notifications are on", async () => {
+    playTimerCompleteMock.mockClear();
+    (window as unknown as { ReactNativeWebView?: object }).ReactNativeWebView = { postMessage: vi.fn() };
+    restNotificationsEnabledMock.mockReturnValue(true);
+    try {
+      const exercise = makeExercise({ sets: 3, restSeconds: 60 });
+      const { result } = renderHook(() => useWorkout("user-1"));
+      await act(async () => { await result.current.startWorkout(makeWorkout({ exercises: [exercise] }), getDefinitions()); });
+
+      act(() => { result.current.completeSet(10, 135, false, "normal"); });
+      act(() => { vi.advanceTimersByTime(61_000); });
+
+      expect(result.current.session!.isResting).toBe(false);
+      expect(playTimerCompleteMock).not.toHaveBeenCalled();
+    } finally {
+      delete (window as unknown as { ReactNativeWebView?: object }).ReactNativeWebView;
+      restNotificationsEnabledMock.mockReturnValue(false);
+    }
   });
 
   it("reacquires the wake lock if it is released unexpectedly while the session is still active", async () => {

@@ -21,7 +21,8 @@ import { useSound } from "./useSound";
 import { useError } from "@/components/providers/ErrorProvider";
 import { useNativeMirror } from "./useNativeMirror";
 import { useNativeCommands } from "./useNativeCommands";
-import { notifyRestComplete } from "@/lib/rest-notifications";
+import { notifyRestComplete, restNotificationsEnabled } from "@/lib/rest-notifications";
+import { isNativeApp } from "@/lib/native-bridge";
 import { restBeforeNextExercise } from "@/lib/between-exercise-rest";
 import { buildPreviousPerformanceMap, seedAssistedWeights } from "@/lib/last-performance";
 
@@ -90,6 +91,9 @@ function clearPersistedSession() {
     // localStorage may be unavailable
   }
 }
+
+// How late a rest-end beep may still play; the timer ticks once a second.
+export const LATE_REST_BEEP_MS = 3000;
 
 export function useWorkout(userId: string | null) {
   const { showError } = useError();
@@ -316,7 +320,7 @@ export function useWorkout(userId: string | null) {
     // rather than waiting for a tick that may be a while away.
     if (remaining <= 0) {
       restEndRef.current = null;
-      playTimerComplete();
+      restEndSound(endDate);
       notify();
       setSession((prev) => prev ? { ...prev, isResting: false, restTimeRemaining: 0 } : prev);
       return;
@@ -336,12 +340,22 @@ export function useWorkout(userId: string | null) {
         clearInterval(timerRef.current!);
         timerRef.current = null;
         restEndRef.current = null;
-        playTimerComplete();
+        restEndSound(endDate);
         notify();
         // Only flip the resting flag — position in the workout is already correct.
         setSession((prev) => prev ? { ...prev, isResting: false, restTimeRemaining: 0 } : prev);
       }
     }, 1000);
+  }
+
+  // Beeps when rest ends, but only on time. A rest that ended while the app was hidden
+  // (iOS freezes the page) is caught up silently on return rather than beeping late. In the
+  // iOS app with rest notifications on, iOS's scheduled notification plays the sound instead,
+  // since it keeps time while the phone is locked.
+  function restEndSound(endDate: Date) {
+    if (Date.now() - endDate.getTime() > LATE_REST_BEEP_MS) return;
+    if (isNativeApp() && restNotificationsEnabled()) return;
+    playTimerComplete();
   }
 
   function startRestTimer(seconds: number) {

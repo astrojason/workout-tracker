@@ -58,3 +58,11 @@ Triceps, and a next exercise with muscle groups Triceps (`rest_after` unset):
 - I click Complete Set on Set 3 (the last set)
 - A rest timer starts and counts down from 45s
 - When the countdown finishes, the next exercise is shown
+
+## Rest-Complete Sound
+
+**As a user whose rest just ended:**
+
+- The rest-complete beep plays when rest ends while the workout is on screen
+- A rest that ended while the app was hidden or the phone was locked never beeps late on return; the countdown just finishes
+- In the iPhone app with rest notifications on, the iOS notification plays the sound (locked, in another app, or with the app open), and the page itself stays quiet so it doesn't double up
