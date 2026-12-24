@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, type MockedFunction } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { ErrorProvider } from "@/components/providers/ErrorProvider";
 import type { EquipmentAnalysis } from "@/lib/equipment-photo";
@@ -52,8 +52,8 @@ const existingOccurrence: Exercise = {
 };
 
 describe("ExerciseEditor", () => {
-  let onSave: ReturnType<typeof vi.fn>;
-  let onCancel: ReturnType<typeof vi.fn>;
+  let onSave: MockedFunction<(result: ExerciseEditorResult) => void>;
+  let onCancel: MockedFunction<() => void>;
 
   beforeEach(() => {
     onSave = vi.fn();

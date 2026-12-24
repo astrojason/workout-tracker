@@ -7,6 +7,14 @@ export type ChangelogEntry = {
 // Newest first. Add an entry here whenever package.json's version is bumped.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.67.0',
+    date: '2026-12-24',
+    changes: [
+      "Dependency sprint: firebase 13, next 16, typescript 7, vitest 5, and all minor/patch updates.",
+      "Removed unused recharts dependency.",
+    ],
+  },
+  {
     version: '1.66.1',
     date: '2026-12-21',
     changes: [

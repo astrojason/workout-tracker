@@ -62,11 +62,11 @@ describe("rest notifications", () => {
 
 describe("restCompleteBody", () => {
   it("names the next set with its weight and reps", () => {
-    expect(restCompleteBody({ label: "Next Set", detail: "Bench - Set 2 of 3", weight: 135, reps: "8–10 reps" }))
+    expect(restCompleteBody({ label: "Next Set", detail: "Bench - Set 2 of 3", weight: 135, reps: "8–10 reps", warmup: false }))
       .toBe("Next Set: Bench - Set 2 of 3\n135 lb · 8–10 reps");
   });
   it("leaves out the weight when there's no load", () => {
-    expect(restCompleteBody({ label: "Up Next", detail: "Plank - Set 1 of 3", weight: 0, reps: "45s" }))
+    expect(restCompleteBody({ label: "Up Next", detail: "Plank - Set 1 of 3", weight: 0, reps: "45s", warmup: false }))
       .toBe("Up Next: Plank - Set 1 of 3\n45s");
   });
 });
