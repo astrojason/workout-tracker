@@ -7,6 +7,13 @@ export type ChangelogEntry = {
 // Newest first. Add an entry here whenever package.json's version is bumped.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.67.1',
+    date: '2026-12-24',
+    changes: [
+      "Upgrade AI model to gpt-6-luna for coach and equipment-photo routes.",
+    ],
+  },
+  {
     version: '1.67.0',
     date: '2026-12-24',
     changes: [

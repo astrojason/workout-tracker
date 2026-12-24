@@ -6,7 +6,7 @@ import type { CoachInput } from "@/lib/coach";
 import { checkTokenLimit, reportTokens } from "@/lib/token-tracker";
 import { verifyIdToken } from "@/lib/verify-id-token";
 
-const MODEL = "gpt-4o-mini";
+const MODEL = "gpt-6-luna";
 
 export async function POST(req: Request) {
   const apiKey = process.env.OPENAI_API_KEY;

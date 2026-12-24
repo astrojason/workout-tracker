@@ -6,7 +6,7 @@ import type { EquipmentScanInput } from "@/lib/equipment-photo";
 import { checkTokenLimit, reportTokens } from "@/lib/token-tracker";
 import { verifyIdToken } from "@/lib/verify-id-token";
 
-const MODEL = "gpt-4o-mini";
+const MODEL = "gpt-6-luna";
 const MAX_IMAGE_CHARS = 6_000_000; // data-URL length; the client downscales well below this
 
 export async function POST(req: Request) {
