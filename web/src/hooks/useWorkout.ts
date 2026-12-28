@@ -13,6 +13,7 @@ import { DEFAULT_EQUIPMENT_CONFIG } from "@/lib/equipment-calculator";
 import { isWeighted, raiseUnsetWeights } from "@/lib/minimum-load";
 import { rampWarmups } from "@/lib/warmup-ramp";
 import { currentSetView } from "@/lib/inserted-set";
+import { canDoLater, doLater, startingSetNumber, swapExercise as swapInSession, type SwapOptions } from "@/lib/swap-exercise";
 import { nextSetSummary } from "@/lib/next-set";
 import { checkForPRs } from "@/lib/pr-detector";
 import { saveSession, updateProgramExerciseWeight } from "@/lib/firestore";
@@ -428,7 +429,7 @@ export function useWorkout(userId: string | null) {
       if (betweenSetRest > 0) startRestTimer(betweenSetRest);
     } else if (onInsertedSet && session.currentExerciseIndex < session.workout.exercises.length - 1) {
       // An extra set added after the exercise finished: carry on to the next exercise.
-      setSession({ ...updatedSession, insertedSet: undefined, currentExerciseIndex: session.currentExerciseIndex + 1, currentSetNumber: 1 });
+      setSession({ ...updatedSession, insertedSet: undefined, currentExerciseIndex: session.currentExerciseIndex + 1, currentSetNumber: startingSetNumber(nextExercise, newSets) });
       if (betweenExerciseRest > 0) startRestTimer(betweenExerciseRest);
     } else if (onInsertedSet) {
       setSession({ ...updatedSession, insertedSet: undefined });
@@ -451,7 +452,7 @@ export function useWorkout(userId: string | null) {
         setSession(nextSession);
       }
     } else if (session.currentExerciseIndex < session.workout.exercises.length - 1) {
-      const nextSession = { ...updatedSession, currentExerciseIndex: session.currentExerciseIndex + 1, currentSetNumber: 1 };
+      const nextSession = { ...updatedSession, currentExerciseIndex: session.currentExerciseIndex + 1, currentSetNumber: startingSetNumber(nextExercise, newSets) };
       if (betweenExerciseRest > 0) {
         setSession(nextSession);
         startRestTimer(betweenExerciseRest);
@@ -477,7 +478,7 @@ export function useWorkout(userId: string | null) {
       // An extra set after the exercise was done: go back to where we were, the next exercise.
       const wasExtra = session.currentSetNumber > currentExercise.sets - 1;
       setSession(wasExtra && session.currentExerciseIndex < exercises.length - 1
-        ? { ...removed, currentExerciseIndex: session.currentExerciseIndex + 1, currentSetNumber: 1 }
+        ? { ...removed, currentExerciseIndex: session.currentExerciseIndex + 1, currentSetNumber: startingSetNumber(exercises[session.currentExerciseIndex + 1], session.completedSets) }
         : removed);
       return;
     }
@@ -513,7 +514,7 @@ export function useWorkout(userId: string | null) {
     if (setsRemaining > 0) {
       setSession({ ...session, completedSets: newSets, currentSetNumber: session.currentSetNumber + 1 });
     } else if (session.currentExerciseIndex < session.workout.exercises.length - 1) {
-      setSession({ ...session, completedSets: newSets, currentExerciseIndex: session.currentExerciseIndex + 1, currentSetNumber: 1 });
+      setSession({ ...session, completedSets: newSets, currentExerciseIndex: session.currentExerciseIndex + 1, currentSetNumber: startingSetNumber(session.workout.exercises[session.currentExerciseIndex + 1], newSets) });
     } else {
       setSession({ ...session, completedSets: newSets });
       endWorkoutInternal(newSets);
@@ -599,6 +600,8 @@ export function useWorkout(userId: string | null) {
       for (const exercise of session.workout.exercises) {
         // A warm-up is lighter than the work set by design; it must never move a weight.
         if (exercise.phase === "warmup") continue;
+        // Cut short by a swap: the sets done don't show whether the full exercise was too easy or hard.
+        if (exercise.swappedOut) continue;
         const setsForExercise = sets.filter((s) => s.exerciseOrder === exercise.order);
         if (setsForExercise.length === 0) continue;
         const finalSet = setsForExercise.reduce((a, b) => (b.setNumber > a.setNumber ? b : a));
@@ -726,6 +729,7 @@ export function useWorkout(userId: string | null) {
   // that's already running keeps running.
   const canAddAnotherSet = Boolean(
     session && !session.insertedSet && session.currentExerciseIndex > 0 && session.currentSetNumber === 1 &&
+    !session.workout.exercises[session.currentExerciseIndex - 1].swappedOut &&
     !session.completedSets.some((s) => s.exerciseOrder === session.workout.exercises[session.currentExerciseIndex].order)
   );
   const addAnotherSet = useCallback((reps: number, weight: number) => {
@@ -735,6 +739,7 @@ export function useWorkout(userId: string | null) {
       if (prev.completedSets.some((s) => s.exerciseOrder === current.order)) return prev;
       const index = prev.currentExerciseIndex - 1;
       const finished = prev.workout.exercises[index];
+      if (finished.swappedOut) return prev;
       const exercises = prev.workout.exercises.map((e, i) => (i === index ? { ...e, sets: e.sets + 1 } : e));
       return {
         ...prev,
@@ -760,6 +765,34 @@ export function useWorkout(userId: string | null) {
       };
     });
   }, []);
+
+  // Replaces the current exercise for today (its machine is broken, say). Returns whether it did;
+  // a failure is reported here. A rest that's running keeps running.
+  const swapExercise = useCallback((definition: ExerciseDefinition, options?: SwapOptions): boolean => {
+    const current = sessionRef.current;
+    if (!current) return false;
+    try {
+      const change = swapInSession(current, definition, options);
+      setSession((prev) => (prev ? { ...prev, ...change } : prev));
+      return true;
+    } catch (err) {
+      showError(err);
+      return false;
+    }
+  }, [showError]);
+
+  // Puts the current exercise off until after the next one (its machine is in use, say).
+  const canDoExerciseLater = Boolean(session && canDoLater(session));
+  const doExerciseLater = useCallback(() => {
+    const current = sessionRef.current;
+    if (!current) return;
+    try {
+      const change = doLater(current);
+      setSession((prev) => (prev ? { ...prev, ...change } : prev));
+    } catch (err) {
+      showError(err);
+    }
+  }, [showError]);
 
   const retrySave = useCallback(async () => {
     if (!session || !userId || !pendingSaveRef.current) return;
@@ -806,7 +839,7 @@ export function useWorkout(userId: string | null) {
           return {
             ...updated,
             currentExerciseIndex: prev.currentExerciseIndex + 1,
-            currentSetNumber: 1,
+            currentSetNumber: startingSetNumber(prev.workout.exercises[prev.currentExerciseIndex + 1], prev.completedSets),
             isResting: false,
           };
         }
@@ -844,5 +877,8 @@ export function useWorkout(userId: string | null) {
     isInsertedSet: onInsertedSet,
     canAddAnotherSet,
     addAnotherSet,
+    swapExercise,
+    canDoExerciseLater,
+    doExerciseLater,
   };
 }

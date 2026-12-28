@@ -102,6 +102,7 @@ export interface Exercise {
 // An Exercise occurrence merged with its definition — the shape the workout UI actually works with.
 export type ResolvedExercise = Exercise & Omit<ExerciseDefinition, "id" | "createdAt" | "updatedAt"> & {
   definitionId: string;
+  swappedOut?: boolean; // active session only: replaced part-way through, kept for the sets already logged (see swap-exercise.ts)
 };
 
 export function resolveExercise(

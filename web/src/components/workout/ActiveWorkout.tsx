@@ -3,11 +3,12 @@
 import { variantLabel } from "@/lib/workout-variants";
 import { useState, useEffect } from "react";
 import { useNumberInput } from "@/hooks/useNumberInput";
-import type { ActiveSession, ResolvedExercise, UserEquipmentConfig } from "@/lib/types";
+import type { ActiveSession, ExerciseDefinition, ResolvedExercise, UserEquipmentConfig } from "@/lib/types";
 import { isTimeBased, formatTimeValue } from "@/lib/types";
 import { DEFAULT_EQUIPMENT_CONFIG, getEquipmentDisplay, nearestPowerBlock, stepPowerBlock } from "@/lib/equipment-calculator";
 import { ExerciseCard } from "./ExerciseCard";
 import { RestTimer } from "./RestTimer";
+import { SwapExerciseDialog } from "./SwapExerciseDialog";
 import { SetCompletionModal } from "./SetCompletionModal";
 import { useSound } from "@/hooks/useSound";
 import { currentSetView } from "@/lib/inserted-set";
@@ -24,6 +25,10 @@ interface ActiveWorkoutProps {
   onInsertSet: (reps: number, weight: number) => void;
   canAddAnotherSet?: boolean;
   onAddAnotherSet?: (reps: number, weight: number) => void;
+  definitions?: Record<string, ExerciseDefinition> | null; // the library to swap from; null while loading
+  onSwapExercise?: (definition: ExerciseDefinition) => Promise<boolean>;
+  canDoLater?: boolean;
+  onDoLater?: () => void;
   onDismiss: () => void;
   onPause: () => void;
   equipmentConfig?: UserEquipmentConfig;
@@ -212,7 +217,8 @@ function WeightEditor({ currentWeight, exercise, equipmentConfig, onSave, onCanc
 
 export function ActiveWorkout({
   session, onCompleteSet, onSkipSet, onSkipRest, onEndWorkout,
-  onUpdateWeight, onUpdateSets, onInsertSet, canAddAnotherSet = false, onAddAnotherSet, onDismiss, onPause, equipmentConfig,
+  onUpdateWeight, onUpdateSets, onInsertSet, canAddAnotherSet = false, onAddAnotherSet,
+  definitions = null, onSwapExercise, canDoLater = false, onDoLater, onDismiss, onPause, equipmentConfig,
 }: ActiveWorkoutProps) {
   const [showCompletion, setShowCompletion] = useState(false);
   const [showEndConfirm, setShowEndConfirm] = useState(false);
@@ -220,6 +226,7 @@ export function ActiveWorkout({
   const [showSetsEditor, setShowSetsEditor] = useState(false);
   const [showAddSet, setShowAddSet] = useState(false);
   const [showAnotherSet, setShowAnotherSet] = useState(false);
+  const [showSwap, setShowSwap] = useState(false);
   const [timerRunning, setTimerRunning] = useState(false);
   const [timerRemaining, setTimerRemaining] = useState(0);
   const [timerSide, setTimerSide] = useState<1 | 2>(1);
@@ -234,13 +241,13 @@ export function ActiveWorkout({
   const timedExercise = isTimeBased(exercise);
   const timerDuration = exercise.repMin;
 
-  // Reset timer when exercise changes
+  // Reset timer when exercise changes (a swap changes it without moving the index)
   useEffect(() => {
     setTimerRunning(false);
     setTimerRemaining(0);
     setTimerSide(1);
     setShowSwitchSides(false);
-  }, [session.currentExerciseIndex]);
+  }, [session.currentExerciseIndex, exercise.id]);
 
   // Countdown tick
   useEffect(() => {
@@ -280,6 +287,7 @@ export function ActiveWorkout({
     setTimerRunning(true);
   };
   const weight = view.weight;
+  const canSwap = Boolean(onSwapExercise) && !view.isInserted;
 
   // "Another set" of the exercise just finished starts from what you actually did last.
   const finishedExercise = canAddAnotherSet && onAddAnotherSet ? session.workout.exercises[session.currentExerciseIndex - 1] : null;
@@ -488,6 +496,14 @@ export function ActiveWorkout({
               + Add Set
             </button>
           )}
+          {canSwap && !timerRunning && !showSwitchSides && (
+            <button
+              onClick={() => setShowSwap(true)}
+              className="flex-1 whitespace-nowrap py-2.5 rounded-xl border border-gray-700 text-indigo-300 hover:bg-gray-900 font-semibold text-sm transition"
+            >
+              Swap / Do Later
+            </button>
+          )}
           <button
             onClick={() => setShowEndConfirm(true)}
             className="flex-1 py-2.5 rounded-xl text-red-400 hover:text-red-300 hover:bg-gray-900 text-sm font-semibold transition"
@@ -505,6 +521,7 @@ export function ActiveWorkout({
           equipmentConfig={equipmentConfig}
           anotherSetOf={finishedExercise?.name}
           onAddAnotherSet={() => setShowAnotherSet(true)}
+          onSwap={canSwap ? () => setShowSwap(true) : undefined}
         />
       )}
 
@@ -550,6 +567,23 @@ export function ActiveWorkout({
           hint={`You'll do it before ${exercise.name}. As the last set, it counts toward progression.`}
           onSave={(reps, w) => { setShowAnotherSet(false); onAddAnotherSet(reps, w); }}
           onCancel={() => setShowAnotherSet(false)}
+        />
+      )}
+
+      {/* Swap this exercise for another, or do it later */}
+      {showSwap && onSwapExercise && (
+        <SwapExerciseDialog
+          exercise={exercise}
+          workout={session.workout.exercises}
+          definitions={definitions}
+          loggedSets={session.completedSets.filter((s) => s.exerciseOrder === exercise.order).length}
+          onSwap={async (definition) => {
+            const swapped = await onSwapExercise(definition);
+            if (swapped) setShowSwap(false);
+            return swapped;
+          }}
+          onDoLater={canDoLater && onDoLater ? () => { setShowSwap(false); onDoLater(); } : undefined}
+          onCancel={() => setShowSwap(false)}
         />
       )}
 

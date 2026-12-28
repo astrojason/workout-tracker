@@ -16,6 +16,8 @@ export function useNativeMirror(session: ActiveSession | null, restRevision = 0)
 
   const active = Boolean(session && !session.ended);
   const exerciseIndex = session?.currentExerciseIndex;
+  // A swapped or put-off exercise changes what's current without moving the index.
+  const exerciseId = session?.workout.exercises[session.currentExerciseIndex]?.id;
   const setNumber = session?.currentSetNumber;
   const isResting = session?.isResting;
 
@@ -28,5 +30,5 @@ export function useNativeMirror(session: ActiveSession | null, restRevision = 0)
     } catch (error) {
       showError(error);
     }
-  }, [active, exerciseIndex, setNumber, isResting, restRevision, showError]);
+  }, [active, exerciseIndex, exerciseId, setNumber, isResting, restRevision, showError]);
 }

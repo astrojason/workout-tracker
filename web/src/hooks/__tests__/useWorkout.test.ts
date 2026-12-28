@@ -1571,3 +1571,26 @@ describe("useWorkout watch commands", () => {
     expect(() => result.current.extendRest(30)).toThrow(/rest/i);
   });
 });
+
+describe("useWorkout swapping an exercise", () => {
+  it("saves the original's sets, and progresses only the replacement", async () => {
+    const workout = makeWorkout({ exercises: [makeExercise({ definitionId: "bench", sets: 2, restSeconds: 0 })] });
+    makeExercise({ definitionId: "incline", name: "Incline Press", currentWeight: 95 });
+    const { result } = renderHook(() => useWorkout("user-1"));
+    act(() => { result.current.startWorkout(workout, getDefinitions()); });
+    act(() => { result.current.completeSet(12, 135, false, "easy"); });
+    act(() => { expect(result.current.swapExercise(getDefinitions().incline)).toBe(true); });
+    expect(result.current.currentExercise?.name).toBe("Incline Press");
+    expect(result.current.currentWeight).toBe(95);
+    expect(result.current.canAddAnotherSet).toBe(false);
+    act(() => { result.current.completeSet(10, 95, false, "normal"); });
+    await act(async () => { result.current.completeSet(10, 95, false, "normal"); });
+
+    const { saveSession } = await import("@/lib/firestore");
+    const saved = vi.mocked(saveSession).mock.calls[0][1];
+    expect(saved.sets.map((s) => [s.exerciseName, s.exerciseOrder, s.setNumber])).toEqual([
+      ["Bench Press", 1, 1], ["Incline Press", 2, 1], ["Incline Press", 2, 2],
+    ]);
+    expect(updateProgramExerciseWeightMock.mock.calls.map((c) => c[2])).toEqual(["incline"]);
+  });
+});
