@@ -7,6 +7,15 @@ export type ChangelogEntry = {
 // Newest first. Add an entry here whenever package.json's version is bumped.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.68.0',
+    date: '2026-12-28',
+    changes: [
+      "Swap / Do Later: when a machine is broken or in use, replace the exercise for today (same muscles listed first) or move it after the next one. Your program isn't changed.",
+      "Reloading the app mid-workout no longer loses your equipment settings, so weights keep progressing in the right steps.",
+      "A paused workout is still there after you close and reopen the app.",
+    ],
+  },
+  {
     version: '1.67.1',
     date: '2026-12-24',
     changes: [
