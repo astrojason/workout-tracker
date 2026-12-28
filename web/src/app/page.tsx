@@ -17,7 +17,8 @@ import { WorkoutComplete } from "@/components/workout/WorkoutComplete";
 import { CoachSection } from "@/components/workout/CoachSection";
 import { ChecklistWorkout } from "@/components/workout/ChecklistWorkout";
 import { isChecklistWorkout, resolveWorkout } from "@/lib/types";
-import type { ResolvedWorkout, Workout } from "@/lib/types";
+import { replacementDefinition } from "@/lib/swap-exercise";
+import type { ExerciseDefinition, ResolvedWorkout, Workout } from "@/lib/types";
 import { useError } from "@/components/providers/ErrorProvider";
 import { useTrainingDays } from "@/hooks/useTrainingDays";
 import { useHistory } from "@/hooks/useHistory";
@@ -44,7 +45,7 @@ export default function HomePage() {
   } = usePrograms(user?.uid ?? null);
   const workout = useWorkout(user?.uid ?? null);
   const { config: equipmentConfig } = useEquipmentConfig(user?.uid ?? null);
-  const { definitions, reload: reloadDefinitions } = useExerciseDefinitions(user?.uid ?? null);
+  const { definitions, loading: definitionsLoading, reload: reloadDefinitions } = useExerciseDefinitions(user?.uid ?? null);
   // The landing page only needs the last week (week grid, this week's consistency). The weights
   // each exercise was last done at come from a small summary document (getLastPerformance), not
   // the session history, so neither the landing page nor starting a workout loads it.
@@ -70,6 +71,22 @@ export default function HomePage() {
     try {
       const history = await loadLastPerformance();
       return workout.startWorkout(w, definitionsFor(w.programId), equipmentConfig ?? undefined, history, normalizeWarmupRules(settings.warmupRules));
+    } catch (err) {
+      showError(err);
+      return false;
+    }
+  }
+
+  // Swaps the current exercise for another, at the weight this program (or the last session with it)
+  // has for it. Reports failures itself and returns false, which keeps the dialog open.
+  async function swapExercise(definition: ExerciseDefinition): Promise<boolean> {
+    try {
+      const history = lastPerformance ?? await loadLastPerformance();
+      const program = activePrograms.find((p) => p.id === workout.session?.workout.programId);
+      const config = equipmentConfig ?? undefined;
+      return workout.swapExercise(replacementDefinition(definition, program, history, config), {
+        lastPerformance: history, equipmentConfig: config, warmupRules: normalizeWarmupRules(settings.warmupRules),
+      });
     } catch (err) {
       showError(err);
       return false;
@@ -170,6 +187,10 @@ export default function HomePage() {
         onInsertSet={workout.insertSet}
         canAddAnotherSet={workout.canAddAnotherSet}
         onAddAnotherSet={workout.addAnotherSet}
+        definitions={loading || definitionsLoading ? null : definitions}
+        onSwapExercise={swapExercise}
+        canDoLater={workout.canDoExerciseLater}
+        onDoLater={workout.doExerciseLater}
         onDismiss={workout.dismissWorkout}
         onPause={workout.pauseWorkout}
         equipmentConfig={equipmentConfig}

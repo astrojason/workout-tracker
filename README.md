@@ -97,7 +97,7 @@ The web app is also a remote MCP server, so Claude (including scheduled assistan
 
 ### Workout Modes
 
-**Active Workout** — sequential exercise flow. Each set opens a completion modal (reps, weight, difficulty rating: easy/normal/hard, failed toggle, notes). Rest timer runs between sets and exercises. Supports pause/resume and mid-workout weight/set-count overrides.
+**Active Workout** — sequential exercise flow. Each set opens a completion modal (reps, weight, difficulty rating: easy/normal/hard, failed toggle, notes). Rest timer runs between sets and exercises. Supports pause/resume and mid-workout weight/set-count overrides. If a machine is broken or busy, **Swap / Do Later** replaces the exercise for today or puts it off until after the next one (`lib/swap-exercise.ts`); the program isn't changed.
 
 **Checklist Workout** — all exercises visible at once, tap to toggle complete. Used for Daily workouts (e.g. Daily Mobility). Syncs to Firestore incrementally; resumes today's session if already started.
 

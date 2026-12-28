@@ -11,9 +11,10 @@ interface RestTimerProps {
   equipmentConfig?: UserEquipmentConfig;
   anotherSetOf?: string;          // name of the exercise just finished, when one more set of it can be added
   onAddAnotherSet?: () => void;
+  onSwap?: () => void;            // opens the swap / do later dialog for the exercise coming up
 }
 
-export function RestTimer({ session, onSkipRest, equipmentConfig, anotherSetOf, onAddAnotherSet }: RestTimerProps) {
+export function RestTimer({ session, onSkipRest, equipmentConfig, anotherSetOf, onAddAnotherSet, onSwap }: RestTimerProps) {
   const exercise = session.workout.exercises[session.currentExerciseIndex];
   const totalRest = exercise.restSeconds || 120;
   const progress = session.restTimeRemaining / totalRest;
@@ -67,6 +68,15 @@ export function RestTimer({ session, onSkipRest, equipmentConfig, anotherSetOf, 
             className="block mx-auto mb-4 px-6 py-3 rounded-full border border-gray-700 text-indigo-300 hover:bg-gray-800 font-semibold transition"
           >
             + Another set of {anotherSetOf}
+          </button>
+        )}
+
+        {onSwap && (
+          <button
+            onClick={onSwap}
+            className="block mx-auto mb-4 px-6 py-3 rounded-full border border-gray-700 text-indigo-300 hover:bg-gray-800 font-semibold transition"
+          >
+            Swap / Do Later
           </button>
         )}
 

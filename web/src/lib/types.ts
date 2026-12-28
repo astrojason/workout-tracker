@@ -102,6 +102,7 @@ export interface Exercise {
 // An Exercise occurrence merged with its definition — the shape the workout UI actually works with.
 export type ResolvedExercise = Exercise & Omit<ExerciseDefinition, "id" | "createdAt" | "updatedAt"> & {
   definitionId: string;
+  swappedOut?: boolean; // active session only: replaced part-way through, kept for the sets already logged (see swap-exercise.ts)
 };
 
 export function resolveExercise(
@@ -368,6 +369,9 @@ export type EquipmentDisplay =
 
 export interface ActiveSession {
   workout: ResolvedWorkout;
+  // Your equipment when the workout started, for weight steps and progression. Saved with the
+  // session so a reload doesn't lose it; absent on sessions started before it was saved.
+  equipmentConfig?: UserEquipmentConfig;
   resolvedWeights: Record<string, number>; // exerciseId -> weight
   previousPerformances?: Record<string, PreviousExercisePerformance>; // optional for sessions persisted before v1.10
   currentExerciseIndex: number;

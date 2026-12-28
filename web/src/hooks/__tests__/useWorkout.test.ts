@@ -1571,3 +1571,63 @@ describe("useWorkout watch commands", () => {
     expect(() => result.current.extendRest(30)).toThrow(/rest/i);
   });
 });
+
+describe("useWorkout swapping an exercise", () => {
+  it("saves the original's sets, and progresses only the replacement", async () => {
+    const workout = makeWorkout({ exercises: [makeExercise({ definitionId: "bench", sets: 2, restSeconds: 0 })] });
+    makeExercise({ definitionId: "incline", name: "Incline Press", currentWeight: 95 });
+    const { result } = renderHook(() => useWorkout("user-1"));
+    act(() => { result.current.startWorkout(workout, getDefinitions()); });
+    act(() => { result.current.completeSet(12, 135, false, "easy"); });
+    act(() => { expect(result.current.swapExercise(getDefinitions().incline)).toBe(true); });
+    expect(result.current.currentExercise?.name).toBe("Incline Press");
+    expect(result.current.currentWeight).toBe(95);
+    expect(result.current.canAddAnotherSet).toBe(false);
+    act(() => { result.current.completeSet(10, 95, false, "normal"); });
+    await act(async () => { result.current.completeSet(10, 95, false, "normal"); });
+
+    const { saveSession } = await import("@/lib/firestore");
+    const saved = vi.mocked(saveSession).mock.calls[0][1];
+    expect(saved.sets.map((s) => [s.exerciseName, s.exerciseOrder, s.setNumber])).toEqual([
+      ["Bench Press", 1, 1], ["Incline Press", 2, 1], ["Incline Press", 2, 2],
+    ]);
+    expect(updateProgramExerciseWeightMock.mock.calls.map((c) => c[2])).toEqual(["incline"]);
+  });
+});
+
+describe("useWorkout equipment settings after a reload", () => {
+  // Regression: they were only held in memory, so a reload lost them and "next weight step" stopped progressing.
+  it.each(["reload", "pause, reload and resume"])("still progresses with your equipment after a %s", async (how) => {
+    localStorage.clear();
+    const { DEFAULT_EQUIPMENT_CONFIG } = await import("@/lib/equipment-calculator");
+    const config = { ...DEFAULT_EQUIPMENT_CONFIG, powerBlock: { ...DEFAULT_EQUIPMENT_CONFIG.powerBlock, owned: false }, fixedDumbbells: [40, 47, 60] };
+    const workout = makeWorkout({ exercises: [makeExercise({
+      definitionId: "db", equipmentType: "dumbbell", progressionRule: "add_weight", currentWeight: 40, sets: 1,
+    })] });
+    const first = renderHook(() => useWorkout("user-1"));
+    act(() => { first.result.current.startWorkout(workout, getDefinitions(), config); });
+    if (how !== "reload") act(() => { first.result.current.pauseWorkout(); });
+    first.unmount();
+
+    const { result } = renderHook(() => useWorkout("user-1"));
+    if (how !== "reload") act(() => { result.current.resumeWorkout(); });
+    await act(async () => { result.current.completeSet(10, 40, false, "normal"); });
+    expect(updateProgramExerciseWeightMock.mock.calls.map((c) => c.slice(2, 4))).toEqual([["db", 47]]);
+  });
+});
+
+describe("useWorkout discarding a paused workout", () => {
+  it("doesn't bring it back after a reload", () => {
+    localStorage.clear();
+    const first = renderHook(() => useWorkout("user-1"));
+    act(() => { first.result.current.startWorkout(makeWorkout(), getDefinitions()); });
+    act(() => { first.result.current.pauseWorkout(); });
+    act(() => { first.result.current.dismissWorkout(); });
+    first.unmount();
+
+    const { result } = renderHook(() => useWorkout("user-1"));
+    expect(result.current.pausedSession).toBeNull();
+    expect(result.current.session).toBeNull();
+    expect(localStorage.getItem("workoutPaused")).toBeNull();
+  });
+});
