@@ -66,17 +66,12 @@ function deserializeSession(json: string): ActiveSession | null {
   }
 }
 
-function persistSession(session: ActiveSession | null, restEnd: Date | null) {
+function persistSession(session: ActiveSession, restEnd: Date | null) {
   try {
-    if (session) {
-      localStorage.setItem(STORAGE_KEY, serializeSession(session));
-      if (restEnd) {
-        localStorage.setItem(REST_END_KEY, restEnd.toISOString());
-      } else {
-        localStorage.removeItem(REST_END_KEY);
-      }
+    localStorage.setItem(STORAGE_KEY, serializeSession(session));
+    if (restEnd) {
+      localStorage.setItem(REST_END_KEY, restEnd.toISOString());
     } else {
-      localStorage.removeItem(STORAGE_KEY);
       localStorage.removeItem(REST_END_KEY);
     }
   } catch {
@@ -88,6 +83,7 @@ function clearPersistedSession() {
   try {
     localStorage.removeItem(STORAGE_KEY);
     localStorage.removeItem(REST_END_KEY);
+    localStorage.removeItem(PAUSED_KEY);
   } catch {
     // localStorage may be unavailable
   }
@@ -116,8 +112,6 @@ export function useWorkout(userId: string | null) {
   const notificationGenerationRef = useRef(0);
   const restEndRef = useRef<Date | null>(null);
   const wakeLockRef = useRef<WakeLockSentinel | null>(null);
-  // Captured at startWorkout, read again at endWorkout for progression's equipment rounding.
-  const equipmentConfigRef = useRef<UserEquipmentConfig | undefined>(undefined);
   const { playTimerComplete, playSetComplete, initAudio } = useSound();
 
   // Restore session from localStorage on mount
@@ -161,8 +155,10 @@ export function useWorkout(userId: string | null) {
   }, []);
 
   // Persist session to localStorage on every change
+  // No session means none yet, or a paused one whose saved copy must survive a reload; saving
+  // and discarding clear it themselves.
   useEffect(() => {
-    persistSession(session, restEndRef.current);
+    if (session) persistSession(session, restEndRef.current);
   }, [session]);
 
   // WakeLock management
@@ -255,7 +251,6 @@ export function useWorkout(userId: string | null) {
     endingRef.current = false;
     try {
       initAudio();
-      equipmentConfigRef.current = equipmentConfig;
 
       const baseWorkout = resolveWorkout(workout, definitions);
       const weighted = raiseUnsetWeights(baseWorkout.exercises, equipmentConfig ?? DEFAULT_EQUIPMENT_CONFIG);
@@ -270,6 +265,7 @@ export function useWorkout(userId: string | null) {
 
       setSession({
         workout: resolvedWorkout,
+        equipmentConfig,
         resolvedWeights,
         previousPerformances,
         currentExerciseIndex: 0,
@@ -442,7 +438,7 @@ export function useWorkout(userId: string | null) {
       // progression write-back below.
       const loggedWeight = actualWeight > 0 ? actualWeight : currentWeight;
       // Warm-up sets keep their planned weight: their (default) Easy rating never bumps the next set.
-      const nextWeight = rating === "easy" && currentExercise.phase !== "warmup" ? liveEasyBump(loggedWeight, currentExercise, equipmentConfigRef.current) : loggedWeight;
+      const nextWeight = rating === "easy" && currentExercise.phase !== "warmup" ? liveEasyBump(loggedWeight, currentExercise, session.equipmentConfig) : loggedWeight;
       const bumpedWeights = { ...updatedSession.resolvedWeights, [currentExercise.id]: nextWeight };
       const nextSession = { ...updatedSession, resolvedWeights: bumpedWeights, currentSetNumber: session.currentSetNumber + 1 };
       if (betweenSetRest > 0) {
@@ -531,7 +527,7 @@ export function useWorkout(userId: string | null) {
       (currentExercise.lastSetAmrap === true && session.currentSetNumber === currentExercise.sets);
     if (amrap) throw new Error(`${currentExercise.name} is an AMRAP set: log your reps on the phone.`);
     if (currentExercise.isTimeBased) throw new Error(`${currentExercise.name} is timed: log it on the phone.`);
-    if (isWeighted(currentExercise, equipmentConfigRef.current) && currentWeight <= 0) {
+    if (isWeighted(currentExercise, session.equipmentConfig) && currentWeight <= 0) {
       throw new Error(`Set a weight for ${currentExercise.name} on the phone before logging it from the watch.`);
     }
     const reps = currentExercise.repMax.type === "count" ? currentExercise.repMax.value : currentExercise.repMin;
@@ -613,7 +609,7 @@ export function useWorkout(userId: string | null) {
         // mid-workout carries forward. A new weight starts a fresh hard streak.
         const lifted = finalSet.actualWeight > 0 ? finalSet.actualWeight : exercise.currentWeight;
         const baseline = lifted === exercise.currentWeight ? exercise : { ...exercise, currentWeight: lifted, hardStreak: 0 };
-        const result = computeNextWeight(baseline, finalSet, equipmentConfigRef.current, daysSincePrevious);
+        const result = computeNextWeight(baseline, finalSet, session.equipmentConfig, daysSincePrevious);
         if (result.currentWeight === exercise.currentWeight && result.hardStreak === exercise.hardStreak && result.equipmentDetail === undefined) continue;
         await updateProgramExerciseWeight(userId, session.workout.programId, exercise.definitionId, result.currentWeight, result.hardStreak, result.equipmentDetail);
         // The program's stored band (if any) before and after; undefined fields are left out for Firestore.

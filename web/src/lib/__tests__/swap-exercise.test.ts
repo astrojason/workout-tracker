@@ -78,6 +78,10 @@ describe("doLater", () => {
     expect(names(doLater(session([w("a", 1), w("b", 2), row("a", 3), row("b", 4)])))).toEqual(["b:w", "b", "a:w", "a"]);
   });
 
+  it("isn't available in a workout with no exercises", () => {
+    expect(canDoLater(session([]))).toBe(false);
+  });
+
   it("isn't available on the last exercise", () => {
     const s = session([row("a", 1)]);
     expect(canDoLater(s)).toBe(false);

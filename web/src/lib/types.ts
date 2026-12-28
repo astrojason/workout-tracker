@@ -369,6 +369,9 @@ export type EquipmentDisplay =
 
 export interface ActiveSession {
   workout: ResolvedWorkout;
+  // Your equipment when the workout started, for weight steps and progression. Saved with the
+  // session so a reload doesn't lose it; absent on sessions started before it was saved.
+  equipmentConfig?: UserEquipmentConfig;
   resolvedWeights: Record<string, number>; // exerciseId -> weight
   previousPerformances?: Record<string, PreviousExercisePerformance>; // optional for sessions persisted before v1.10
   currentExerciseIndex: number;

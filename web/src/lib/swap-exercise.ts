@@ -51,7 +51,7 @@ function rebuilt(session: ActiveSession, exercises: ResolvedExercise[], index: n
 
 // Whether anything is left to do before the current exercise if it's put off.
 export function canDoLater(session: ActiveSession): boolean {
-  if (session.insertedSet) return false;
+  if (session.insertedSet || session.workout.exercises.length === 0) return false;
   const moving = liftRows(session.workout.exercises, session.currentExerciseIndex);
   return session.workout.exercises.some((_, i) => i > session.currentExerciseIndex && !moving.includes(i));
 }
