@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { useError } from "@/components/providers/ErrorProvider";
 import { APP_VERSION } from "@/lib/version";
+import { setTipPopupsDisabled, tipPopupsDisabled } from "@/lib/tips";
 import { RestNotificationSetting } from "./RestNotificationSetting";
 
 const RESTS = [60, 90, 120, 150, 180];
@@ -75,7 +76,9 @@ export function DesktopSettings({ defaultRestSeconds, soundEnabled, email, onUpd
     }
   }
 
-  const sections = [["workout", "Workout"], ["warmups", "Warm-ups"], ["sound", "Sound and notifications"], ["account", "Account"], ["about", "About"], ["moved", "Other pages"]];
+  const [tipsEnabled, setTipsEnabled] = useState(() => !tipPopupsDisabled());
+
+  const sections = [["workout", "Workout"], ["warmups", "Warm-ups"], ["sound", "Sound and notifications"], ["tips", "Tips"], ["account", "Account"], ["about", "About"], ["moved", "Other pages"]];
 
   return (
     <div className="flex flex-col lg:flex-row gap-8 lg:items-start max-w-[1100px] mx-auto">
@@ -147,6 +150,29 @@ export function DesktopSettings({ defaultRestSeconds, soundEnabled, email, onUpd
             </button>
           </div>
           <RestNotificationSetting className="px-6 py-5 border-t border-gray-800" labelClassName="font-semibold" />
+        </Card>
+
+        <Card id="tips" title="Tips">
+          <div className="px-6 py-5 flex items-center justify-between gap-4">
+            <div>
+              <div id="tip-popups-label" className="font-semibold">Tip popups</div>
+              <p className="text-sm text-gray-400">Feature hints that appear now and then. Saved on this device.</p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={tipsEnabled}
+              aria-labelledby="tip-popups-label"
+              onClick={() => {
+                const next = !tipsEnabled;
+                setTipsEnabled(next);
+                setTipPopupsDisabled(!next);
+              }}
+              className={`relative w-12 h-7 shrink-0 rounded-full transition ${tipsEnabled ? "bg-indigo-600" : "bg-gray-700"}`}
+            >
+              <span className={`absolute top-1 h-5 w-5 rounded-full bg-white transition-transform ${tipsEnabled ? "translate-x-6" : "translate-x-1"} left-0`} />
+            </button>
+          </div>
         </Card>
 
         <Card id="account" title="Account">

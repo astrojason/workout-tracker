@@ -7,6 +7,14 @@ export type ChangelogEntry = {
 // Newest first. Add an entry here whenever package.json's version is bumped.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.69.0',
+    date: '2026-12-29',
+    changes: [
+      "Tip popups: feature hints appear shortly after load and every 10 minutes. Toggle them off in Settings → Tips or via the toast's own button.",
+      "Root install and deploy scripts added (package.json at repo root).",
+    ],
+  },
+  {
     version: '1.68.0',
     date: '2026-12-28',
     changes: [

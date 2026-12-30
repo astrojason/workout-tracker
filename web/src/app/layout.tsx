@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { AuthProvider } from "@/components/providers/AuthProvider";
 import { ErrorProvider } from "@/components/providers/ErrorProvider";
 import { AppNav } from "@/components/ui/AppNav";
+import { TipToast } from "@/components/TipToast";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -20,6 +21,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <AuthProvider>
             <div className="app-shell">{children}</div>
             <AppNav />
+            <TipToast />
           </AuthProvider>
         </ErrorProvider>
       </body>
